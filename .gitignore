@@ -1,0 +1,39 @@
+# Build directories
+build/
+cmake-build-debug/
+cmake-build-release/
+out/
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+CMakeUserPresets.json
+*.cmake
+
+# Visual Studio
+.vs/
+*.sln
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.sln.DotSettings
+
+# IDEs
+.vscode/
+.idea/
+*.code-workspace
+
+# Executables & Libraries
+*.exe
+*.dll
+*.lib
+*.o
+*.a
+*.so
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Dependencies
+vcpkg_installed/
