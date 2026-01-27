@@ -81,7 +81,7 @@ namespace Vanguard::platform
                 props.title.c_str(),
                 nullptr,
                 nullptr);
-            
+
             if (!m_Window)
             {
                 std::cerr << "Failed to create GLFW window" << std::endl;
@@ -108,8 +108,11 @@ namespace Vanguard::platform
             glfwSetWindowCloseCallback(m_Window, [](GLFWwindow *window)
                                        {
                                            auto &data = *(WindowData *)glfwGetWindowUserPointer(window);
-                                           core::WindowCloseEvent event;
-                                           data.EventCallback(event); });
+
+                                            if(data.EventCallback) {
+                                                core::WindowCloseEvent event;
+                                                data.EventCallback(event); 
+                                            } });
 
             // Window resize callback
             glfwSetWindowSizeCallback(m_Window, [](GLFWwindow *window, int width, int height)
@@ -118,15 +121,18 @@ namespace Vanguard::platform
                                           data.Width = width;
                                           data.Height = height;
 
+                                          if(data.EventCallback) {
                                           core::WindowResizeEvent event(width, height);
-                                          data.EventCallback(event); });
+                                          data.EventCallback(event);
+                                          } });
 
             // Keyboard input
             glfwSetKeyCallback(m_Window, [](GLFWwindow *window, int key, int scancode, int action, int mods)
                                {
 
                     auto& data = *(WindowData*)glfwGetWindowUserPointer(window);
-
+                    
+                    if(data.EventCallback) {
                     switch (action) {
                         case GLFW_PRESS: {
                             core::KeyPressedEvent event(key, 0);
@@ -143,14 +149,19 @@ namespace Vanguard::platform
                             data.EventCallback(event);
                             break;
                         }
+                    } 
                     } });
 
             // Character input
             glfwSetCharCallback(m_Window, [](GLFWwindow *window, unsigned int codepoint)
                                 {
                                         auto &data = *(WindowData *)glfwGetWindowUserPointer(window);
+
+                                        if(data.EventCallback)
+                                        {
                                         core::KeyTypedEvent event((int)codepoint);
-                                        data.EventCallback(event); });
+                                        data.EventCallback(event);
+                                        } });
 
             // Mouse button input
             glfwSetMouseButtonCallback(m_Window,
@@ -158,15 +169,18 @@ namespace Vanguard::platform
                                        {
                                            auto &data = *(WindowData *)glfwGetWindowUserPointer(window);
 
-                                           if (action == GLFW_PRESS)
+                                           if (data.EventCallback)
                                            {
-                                               core::MouseButtonPressedEvent event(button);
-                                               data.EventCallback(event);
-                                           }
-                                           else if (action == GLFW_RELEASE)
-                                           {
-                                               core::MouseButtonReleasedEvent event(button);
-                                               data.EventCallback(event);
+                                               if (action == GLFW_PRESS)
+                                               {
+                                                   core::MouseButtonPressedEvent event(button);
+                                                   data.EventCallback(event);
+                                               }
+                                               else if (action == GLFW_RELEASE)
+                                               {
+                                                   core::MouseButtonReleasedEvent event(button);
+                                                   data.EventCallback(event);
+                                               }
                                            }
                                        });
 
@@ -175,8 +189,11 @@ namespace Vanguard::platform
                                      {
 
                     auto& data = *(WindowData*)glfwGetWindowUserPointer(window);
+
+                    if(data.EventCallback) {
                     core::MouseMovedEvent event((float)xpos, (float)ypos);
-                    data.EventCallback(event); });
+                    data.EventCallback(event);
+                    } });
 
             // Mouse scroll
             glfwSetScrollCallback(m_Window,
@@ -184,11 +201,14 @@ namespace Vanguard::platform
                                   {
                                       auto &data = *(WindowData *)glfwGetWindowUserPointer(window);
 
-                                      core::MouseScrolledEvent event(
-                                          static_cast<float>(xOffset),
-                                          static_cast<float>(yOffset));
+                                      if (data.EventCallback)
+                                      {
+                                          core::MouseScrolledEvent event(
+                                              static_cast<float>(xOffset),
+                                              static_cast<float>(yOffset));
 
-                                      data.EventCallback(event);
+                                          data.EventCallback(event);
+                                      }
                                   });
         }
 
