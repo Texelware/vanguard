@@ -1,5 +1,5 @@
-#include "vanguard/core/application.h"
-#include "vanguard/platform/window.h"
+#include "Vanguard/Core/Application.h"
+#include "Vanguard/Platform/Window.h"
 
 namespace Vanguard::core
 {

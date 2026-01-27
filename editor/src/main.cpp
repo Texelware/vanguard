@@ -1,4 +1,4 @@
-#include "vanguard/vanguard.h"
+#include "Vanguard/Vanguard.h"
 
 class EdtorApplication : public Vanguard::core::Application
 {

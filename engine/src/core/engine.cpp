@@ -1,6 +1,6 @@
 #include <iostream>
-#include "vanguard/core/engine.h"
-#include "vanguard/core/log.h"
+#include "Vanguard/Core/Engine.h"
+#include "Vanguard/Core/Log.h"
 
 namespace Vanguard::core
 {

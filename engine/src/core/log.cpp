@@ -1,4 +1,4 @@
-#include "vanguard/core/log.h"
+#include "Vanguard/Core/Log.h"
 
 #include <spdlog/sinks/stdout_color_sinks.h>
 
