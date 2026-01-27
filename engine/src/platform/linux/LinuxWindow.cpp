@@ -1,6 +1,6 @@
 #include <iostream>
 #include <memory>
-#include "vanguard/platform/window.h"
+#include "Vanguard/Platform/Window.h"
 #include <GLFW/glfw3.h>
 
 namespace Vanguard::platform

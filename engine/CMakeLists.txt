@@ -1,21 +1,21 @@
 set(ENGINE_SOURCES
-    src/core/engine.cpp
-    src/core/application.cpp
-    src/core/log.cpp
+    src/Core/Engine.cpp
+    src/Core/Application.cpp
+    src/Core/Log.cpp
 )
 
 # Platform-specific window implementation
 if (WIN32)
     list(APPEND ENGINE_SOURCES
-        src/platform/windows/WindowsWindow.cpp
+        src/Platform/Windows/WindowsWindow.cpp
     )
 elseif (APPLE)
     list(APPEND ENGINE_SOURCES
-        src/platform/mac/MacWindow.cpp
+        src/Platform/Mac/MacWindow.cpp
     )
 elseif (UNIX)
     list(APPEND ENGINE_SOURCES
-        src/platform/linux/LinuxWindow.cpp
+        src/Platform/Linux/LinuxWindow.cpp
     )
 endif()
 
