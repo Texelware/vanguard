@@ -1,26 +1,35 @@
 #pragma once
 
+#include <functional>
 #include <string>
 #include <cstdint>
+
+#include "Vanguard/Core/Event.h"
 
 namespace Vanguard::platform
 {
 
-    struct WindowProperties {
+    struct WindowProperties
+    {
         std::string title = "Vanguard";
         uint32_t width = 1280;
         uint32_t height = 720;
     };
 
-    class Window {
+    using EventCallbackFn = std::function<void(core::Event &)>;
 
-        public:
-            virtual ~Window() = default;
+    class Window
+    {
 
-            virtual void OnUpdate() = 0;
-            virtual bool ShouldClose() const = 0;
+    public:
+        virtual ~Window() = default;
 
-            static Window* Create(const WindowProperties& props = WindowProperties());
+        virtual void OnUpdate() = 0;
+        virtual bool ShouldClose() const = 0;
+
+        virtual void SetEventCallback(const EventCallbackFn &callback) = 0;
+
+        static Window *Create(const WindowProperties &props = WindowProperties());
     };
 
 }
