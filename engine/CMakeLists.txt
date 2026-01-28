@@ -3,6 +3,7 @@ set(ENGINE_SOURCES
     src/Core/Application.cpp
     src/Core/Log.cpp
     src/Core/Input.cpp
+    src/Core/Layer.cpp
 )
 
 # Platform-specific window implementation
