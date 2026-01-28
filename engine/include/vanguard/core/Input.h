@@ -1,5 +1,8 @@
 #pragma once
 
+#include "Vanguard/Core/KeyCodes.h"
+#include "Vanguard/Core/MouseCodes.h"
+
 namespace Vanguard::platform
 {
     class Window;
