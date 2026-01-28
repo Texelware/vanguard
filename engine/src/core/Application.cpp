@@ -5,6 +5,7 @@
 #include "Vanguard/Core/Events/WindowEvent.h"
 
 #include "Vanguard/Core/Input.h"
+#include "Vanguard/Core/Time.h"
 
 namespace Vanguard::core
 {
@@ -20,6 +21,7 @@ namespace Vanguard::core
         // Set the event callback for the window
         m_Window->SetEventCallback([this](Event &e)
                                    { this->OnEvent(e); });
+
     }
 
     Application::~Application() = default;
@@ -27,7 +29,19 @@ namespace Vanguard::core
     void Application::Run()
     {
         while (m_Running)
-        {
+        {  
+            float time = Time::GetTime();
+
+            Timestep timestep = time - m_LastFrameTime;
+
+            m_LastFrameTime = time;
+
+            // Update all layers
+            for (Layer *layer : m_LayerStack)
+            {
+                layer->OnUpdate(timestep);
+            }
+
             m_Window->OnUpdate();
         }
     }
@@ -41,6 +55,14 @@ namespace Vanguard::core
                                               {
             m_Running = false;
             return true; });
+
+        // Propagate the event to layers
+        for (auto it = m_LayerStack.rbegin(); it != m_LayerStack.rend(); ++it)
+        {
+            (*it)->OnEvent(e);
+            if (e.Handled)
+                break;
+        }
     }
 
 }

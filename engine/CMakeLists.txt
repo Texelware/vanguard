@@ -4,20 +4,24 @@ set(ENGINE_SOURCES
     src/Core/Log.cpp
     src/Core/Input.cpp
     src/Core/Layer.cpp
+    src/Core/LayerStack.cpp
 )
 
 # Platform-specific window implementation
 if (WIN32)
     list(APPEND ENGINE_SOURCES
         src/Platform/Windows/WindowsWindow.cpp
+        src/Platform/Windows/WindowsTime.cpp
     )
 elseif (APPLE)
     list(APPEND ENGINE_SOURCES
         src/Platform/Mac/MacWindow.cpp
+        src/Platform/Mac/MacTime.cpp
     )
 elseif (UNIX)
     list(APPEND ENGINE_SOURCES
         src/Platform/Linux/LinuxWindow.cpp
+        src/Platform/Linux/LinuxTime.cpp
     )
 endif()
 
