@@ -4,13 +4,20 @@
 #include "Vanguard/Core/EventDispatcher.h"
 #include "Vanguard/Core/Events/WindowEvent.h"
 
+#include "Vanguard/Core/Input.h"
+
 namespace Vanguard::core
 {
 
     Application::Application()
     {
+        // Create the application window
         m_Window.reset(platform::Window::Create());
 
+        // Initialize Input system
+        Input::Init(m_Window.get());
+
+        // Set the event callback for the window
         m_Window->SetEventCallback([this](Event &e)
                                    { this->OnEvent(e); });
     }
