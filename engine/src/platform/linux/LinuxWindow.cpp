@@ -65,6 +65,11 @@ namespace Vanguard::platform
             m_Data.EventCallback = callback;
         }
 
+        void *GetNativeWindow() const override
+        {
+            return m_Window;
+        }
+
     private:
         void Init(const WindowProperties &props)
         {
