@@ -28,6 +28,7 @@ namespace Vanguard::platform
         virtual bool ShouldClose() const = 0;
 
         virtual void SetEventCallback(const EventCallbackFn &callback) = 0;
+        virtual void *GetNativeWindow() const = 0;
 
         static Window *Create(const WindowProperties &props = WindowProperties());
     };

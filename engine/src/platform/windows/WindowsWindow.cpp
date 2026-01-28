@@ -45,6 +45,10 @@ namespace Vanguard::platform
         {
             m_Data.EventCallback = callback;
         }
+        void *GetNativeWindow() const override
+        {
+            return m_Window;
+        }
 
     private:
         void Init(const WindowProperties &props)
@@ -125,8 +129,7 @@ namespace Vanguard::platform
                                                    core::WindowLostFocusEvent event;
                                                    data.EventCallback(event);
                                                }
-                                           }
-                                       });
+                                           } });
 
             glfwSetWindowPosCallback(m_Window, [](GLFWwindow *window, int xpos, int ypos)
                                      {
@@ -136,8 +139,7 @@ namespace Vanguard::platform
                                          {
                                              core::WindowMovedEvent event(xpos, ypos);
                                              data.EventCallback(event);
-                                         }
-                                     });
+                                         } });
 
             // Keyboard input
             glfwSetKeyCallback(m_Window, [](GLFWwindow *window, int key, int scancode, int action, int mods)

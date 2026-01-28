@@ -2,6 +2,7 @@ set(ENGINE_SOURCES
     src/Core/Engine.cpp
     src/Core/Application.cpp
     src/Core/Log.cpp
+    src/Core/Input.cpp
 )
 
 # Platform-specific window implementation
