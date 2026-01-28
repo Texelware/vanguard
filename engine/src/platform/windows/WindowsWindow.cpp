@@ -108,6 +108,37 @@ namespace Vanguard::platform
                                           data.EventCallback(event);
                                           } });
 
+            // Window interaction callbacks
+            glfwSetWindowFocusCallback(m_Window, [](GLFWwindow *window, int focused)
+                                       {
+                                           auto &data = *(WindowData *)glfwGetWindowUserPointer(window);
+
+                                           if (data.EventCallback)
+                                           {
+                                               if (focused)
+                                               {
+                                                   core::WindowFocusEvent event;
+                                                   data.EventCallback(event);
+                                               }
+                                               else
+                                               {
+                                                   core::WindowLostFocusEvent event;
+                                                   data.EventCallback(event);
+                                               }
+                                           }
+                                       });
+
+            glfwSetWindowPosCallback(m_Window, [](GLFWwindow *window, int xpos, int ypos)
+                                     {
+                                         auto &data = *(WindowData *)glfwGetWindowUserPointer(window);
+
+                                         if (data.EventCallback)
+                                         {
+                                             core::WindowMovedEvent event(xpos, ypos);
+                                             data.EventCallback(event);
+                                         }
+                                     });
+
             // Keyboard input
             glfwSetKeyCallback(m_Window, [](GLFWwindow *window, int key, int scancode, int action, int mods)
                                {

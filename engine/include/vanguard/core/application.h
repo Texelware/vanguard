@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include "Vanguard/Core/Event.h"
 
 namespace Vanguard::platform
 {
@@ -17,8 +18,10 @@ namespace Vanguard::core
         Application();
         virtual ~Application();
         void Run();
+        void OnEvent(Event &e);
 
     protected:
+        bool m_Running = true;
         std::unique_ptr<platform::Window> m_Window;
     };
 
