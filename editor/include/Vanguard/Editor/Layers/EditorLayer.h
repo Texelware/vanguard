@@ -3,7 +3,7 @@
 #include "Vanguard/Core/Layer.h"
 #include "Vanguard/Core/Log.h"
 
-namespace Vanguard::Editor
+namespace Vanguard::editor
 {
 
     class EditorLayer : public Vanguard::core::Layer

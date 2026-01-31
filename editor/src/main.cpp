@@ -5,7 +5,7 @@ class EditorApplication : public Vanguard::core::Application
 {
 public:
     EditorApplication() {
-        PushLayer(new Vanguard::Editor::EditorLayer());
+        PushLayer(Vanguard::CreateRef<Vanguard::editor::EditorLayer>());
     }
 };
 
