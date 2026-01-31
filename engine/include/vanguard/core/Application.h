@@ -21,12 +21,15 @@ namespace Vanguard::core
         void Run();
         void OnEvent(Event &e);
 
-        void PushLayer(Layer *layer) { m_LayerStack.PushLayer(layer); }
-        void PushOverlay(Layer *overlay) { m_LayerStack.PushOverlay(overlay); }
+        void PushLayer(Ref<Layer> layer) { m_LayerStack.PushLayer(layer); }
+        void PushOverlay(Ref<Layer> overlay) { m_LayerStack.PushOverlay(overlay); }
 
+        void PopLayer(Ref<Layer> layer) { m_LayerStack.PopLayer(layer); }
+        void PopOverlay(Ref<Layer> overlay) { m_LayerStack.PopOverlay(overlay); }
+        
     protected:
         bool m_Running = true;
-        std::unique_ptr<platform::Window> m_Window;
+        Scope<platform::Window> m_Window;
         LayerStack m_LayerStack;
 
         float m_LastFrameTime = 0.0f;

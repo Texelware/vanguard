@@ -5,3 +5,4 @@
 #include "Vanguard/Platform/Window.h"
 #include "Vanguard/Core/LayerStack.h"
 #include "Vanguard/Core/Log.h"
+#include "Vanguard/Core/Base.h"

@@ -1,7 +1,9 @@
 #pragma once
 
 #include <vector>
+#include <memory>
 #include "Vanguard/Core/Layer.h"
+#include "Vanguard/Core/Base.h"
 
 namespace Vanguard::core
 {
@@ -13,21 +15,21 @@ namespace Vanguard::core
         ~LayerStack();
 
         // Layers
-        void PushLayer(Layer *layer);
-        void PopLayer(Layer *layer);
+        void PushLayer(Ref<Layer> layer);
+        void PopLayer(Ref<Layer> layer);
 
         // Overlays
-        void PushOverlay(Layer *overlay);
-        void PopOverlay(Layer *overlay);
+        void PushOverlay(Ref<Layer> overlay);
+        void PopOverlay(Ref<Layer> overlay);
 
-        std::vector<Layer *>::iterator begin() { return m_Layers.begin(); }
-        std::vector<Layer *>::iterator end() { return m_Layers.end(); }
+        std::vector<Ref<Layer>>::iterator begin() { return m_Layers.begin(); }
+        std::vector<Ref<Layer>>::iterator end() { return m_Layers.end(); }
 
-        std::vector<Layer *>::reverse_iterator rbegin() { return m_Layers.rbegin(); }
-        std::vector<Layer *>::reverse_iterator rend() { return m_Layers.rend(); }
+        std::vector<Ref<Layer>>::reverse_iterator rbegin() { return m_Layers.rbegin(); }
+        std::vector<Ref<Layer>>::reverse_iterator rend() { return m_Layers.rend(); }
 
     private:
-        std::vector<Layer *> m_Layers;
+        std::vector<Ref<Layer>> m_Layers;
         unsigned int m_LayerInsertIndex = 0;
     };
 }

@@ -1,6 +1,6 @@
 #include "Vanguard/Editor/Layers/EditorLayer.h";
 
-namespace Vanguard::Editor
+namespace Vanguard::editor
 {
 
     EditorLayer::EditorLayer()

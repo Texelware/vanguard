@@ -21,7 +21,6 @@ namespace Vanguard::core
         // Set the event callback for the window
         m_Window->SetEventCallback([this](Event &e)
                                    { this->OnEvent(e); });
-
     }
 
     Application::~Application() {
@@ -31,7 +30,7 @@ namespace Vanguard::core
     void Application::Run()
     {
         while (m_Running)
-        {  
+        {
             float time = Time::GetTime();
 
             Timestep timestep = time - m_LastFrameTime;
@@ -39,7 +38,7 @@ namespace Vanguard::core
             m_LastFrameTime = time;
 
             // Update all layers
-            for (Layer *layer : m_LayerStack)
+            for (Ref<Layer> layer : m_LayerStack)
             {
                 layer->OnUpdate(timestep);
             }
