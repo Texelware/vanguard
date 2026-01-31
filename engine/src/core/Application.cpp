@@ -24,7 +24,9 @@ namespace Vanguard::core
 
     }
 
-    Application::~Application() = default;
+    Application::~Application() {
+
+    };
 
     void Application::Run()
     {

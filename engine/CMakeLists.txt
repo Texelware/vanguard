@@ -50,5 +50,5 @@ add_subdirectory(${CMAKE_SOURCE_DIR}/third_party/spdlog ${CMAKE_BINARY_DIR}/thir
 
 target_link_libraries(VanguardEngine
     PRIVATE glfw
-    PRIVATE spdlog
+    PUBLIC spdlog
 )
