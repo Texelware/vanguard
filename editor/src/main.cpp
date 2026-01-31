@@ -1,17 +1,21 @@
 #include "Vanguard/Vanguard.h"
+#include "Vanguard/Editor/Layers/EditorLayer.h"
 
-class EdtorApplication : public Vanguard::core::Application
+class EditorApplication : public Vanguard::core::Application
 {
 public:
-    EdtorApplication() = default;
+    EditorApplication() {
+        PushLayer(new Vanguard::Editor::EditorLayer());
+    }
 };
 
 int main()
 {   
     Vanguard::core::Engine::initialize();
 
-    EdtorApplication app;
+    EditorApplication app;
     app.Run();
+
 
     Vanguard::core::Engine::shutdown();
 
