@@ -18,12 +18,12 @@ namespace Vanguard::editor
         VG_INFO("EditorLayer Detached");
     }
 
-    void EditorLayer::OnUpdate(core::Timestep ts)
+    void EditorLayer::OnUpdate(Vanguard::core::Timestep ts)
     {
 
     }
 
-    void EditorLayer::OnEvent(core::Event &e)
+    void EditorLayer::OnEvent(Vanguard::core::Event &e)
     {
         if (m_BlockEvents)
         {
@@ -39,6 +39,8 @@ namespace Vanguard::editor
 
     void EditorLayer::OnImGuiRender()
     {
+
     }
+
 
 }

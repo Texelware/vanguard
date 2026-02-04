@@ -26,10 +26,12 @@ namespace Vanguard::core
 
         void PopLayer(Ref<Layer> layer) { m_LayerStack.PopLayer(layer); }
         void PopOverlay(Ref<Layer> overlay) { m_LayerStack.PopOverlay(overlay); }
+
+        Ref<platform::Window>& GetWindow() { return m_Window; }
         
     protected:
         bool m_Running = true;
-        Scope<platform::Window> m_Window;
+        Ref<platform::Window> m_Window;
         LayerStack m_LayerStack;
 
         float m_LastFrameTime = 0.0f;

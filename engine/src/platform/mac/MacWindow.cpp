@@ -23,31 +23,12 @@ namespace Vanguard::platform
     public:
         explicit MacWindow(const WindowProperties &props)
         {
-            if (!glfwInit())
-            {
-                std::cerr << "Failed to initialize GLFW" << std::endl;
-                return;
-            }
-
-            glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-
-            m_Window = glfwCreateWindow(
-                props.width,
-                props.height,
-                props.title.c_str(),
-                nullptr,
-                nullptr);
-
-            if (!m_Window)
-            {
-                std::cerr << "Failed to create GLFW window" << std::endl;
-            }
+            Init(props);
         }
 
         ~MacWindow() override
         {
-            glfwDestroyWindow(m_Window);
-            glfwTerminate();
+            Shutdown();
         }
 
         void OnUpdate() override
@@ -68,6 +49,16 @@ namespace Vanguard::platform
         void *GetNativeWindow() const override
         {
             return m_Window;
+        }
+
+        uint32_t GetWidth() const override
+        {
+            return m_Data.Width;
+        }
+
+        uint32_t GetHeight() const override
+        {
+            return m_Data.Height;
         }
 
     private:
@@ -91,6 +82,8 @@ namespace Vanguard::platform
             {
                 std::cerr << "Failed to create GLFW window" << std::endl;
             }
+
+            glfwMakeContextCurrent(m_Window);
 
             m_Data.Title = props.title;
             m_Data.Width = props.width;

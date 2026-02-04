@@ -5,6 +5,8 @@ set(ENGINE_SOURCES
     src/Core/Input.cpp
     src/Core/Layer.cpp
     src/Core/LayerStack.cpp
+    src/Core/ImGuiContext.cpp
+    src/Core/Layers/ImGuiLayer.cpp
 )
 
 # Platform-specific window implementation
@@ -25,13 +27,7 @@ elseif (UNIX)
     )
 endif()
 
-
-
-add_library(VanguardEngine ${ENGINE_SOURCES})
-
-target_include_directories(VanguardEngine
-    PUBLIC include
-)
+find_package(OpenGL REQUIRED)
 
 # GLFW options
 set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -48,7 +44,37 @@ set(SPDLOG_FMT_EXTERNAL OFF CACHE BOOL "" FORCE)
 add_subdirectory(${CMAKE_SOURCE_DIR}/third_party/glfw ${CMAKE_BINARY_DIR}/third_party/glfw)
 add_subdirectory(${CMAKE_SOURCE_DIR}/third_party/spdlog ${CMAKE_BINARY_DIR}/third_party/spdlog)
 
+# ImGui Configuration
+add_library(imgui 
+    ${CMAKE_SOURCE_DIR}/third_party/imgui/imgui.cpp
+    ${CMAKE_SOURCE_DIR}/third_party/imgui/imgui_draw.cpp
+    ${CMAKE_SOURCE_DIR}/third_party/imgui/imgui_tables.cpp
+    ${CMAKE_SOURCE_DIR}/third_party/imgui/imgui_widgets.cpp
+    ${CMAKE_SOURCE_DIR}/third_party/imgui/imgui_demo.cpp
+    ${CMAKE_SOURCE_DIR}/third_party/imgui/backends/imgui_impl_glfw.cpp
+    ${CMAKE_SOURCE_DIR}/third_party/imgui/backends/imgui_impl_opengl3.cpp
+)
+
+target_include_directories(imgui
+    PUBLIC
+        ${CMAKE_SOURCE_DIR}/third_party/imgui
+        ${CMAKE_SOURCE_DIR}/third_party/imgui/backends
+)
+
+target_link_libraries(imgui
+    PRIVATE glfw OpenGL::GL
+)
+
+# Vanguard Engine Configuration
+add_library(VanguardEngine ${ENGINE_SOURCES})
+
+target_include_directories(VanguardEngine
+    PUBLIC include
+)
+
 target_link_libraries(VanguardEngine
     PRIVATE glfw
+    PRIVATE OpenGL::GL
     PUBLIC spdlog
+    PUBLIC imgui
 )

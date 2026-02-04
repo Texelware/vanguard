@@ -9,10 +9,16 @@ namespace Vanguard::core
 
     LayerStack::~LayerStack()
     {
-        for (Ref<Layer> layer : m_Layers)
+        // Detach all layers with exception safety
+        for (auto& layer : m_Layers)
         {
-            layer->OnDetach();
+            try {
+                layer->OnDetach();
+            } catch (...) {
+                // Continue detaching other layers even if one fails
+            }
         }
+        m_Layers.clear();
     }
 
     void LayerStack::PushLayer(Ref<Layer> layer)
