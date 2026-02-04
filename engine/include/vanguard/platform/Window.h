@@ -5,6 +5,7 @@
 #include <cstdint>
 
 #include "Vanguard/Core/Event.h"
+#include "Vanguard/Core/Base.h"
 
 namespace Vanguard::platform
 {
@@ -30,7 +31,11 @@ namespace Vanguard::platform
         virtual void SetEventCallback(const EventCallbackFn &callback) = 0;
         virtual void *GetNativeWindow() const = 0;
 
-        static Window *Create(const WindowProperties &props = WindowProperties());
+        virtual uint32_t GetWidth() const = 0;
+        virtual uint32_t GetHeight() const = 0;
+
+        // Returns Scope for proper ownership transfer
+        static Scope<Window> Create(const WindowProperties &props = WindowProperties());
     };
 
 }

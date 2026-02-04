@@ -16,8 +16,8 @@ namespace Vanguard::editor
         virtual void OnAttach() override;
         virtual void OnDetach() override;
 
-        virtual void OnUpdate(core::Timestep ts) override;
-        virtual void OnEvent(core::Event &e) override;
+        virtual void OnUpdate(Vanguard::core::Timestep ts) override;
+        virtual void OnEvent(Vanguard::core::Event &e) override;
 
         virtual void OnImGuiRender() override;
 
