@@ -1,27 +1,40 @@
 #include "Vanguard/Vanguard.h"
-#include "Vanguard/Editor/Layers/EditorLayer.h"
-#include "Vanguard/Core/Layers/ImGuiLayer.h"
+#include "Vanguard/Editor/EditorModule.h"
+#include "Vanguard/Core/Modules/UIModule.h"
 
-class EditorApplication : public Vanguard::core::Application
+// Editor module is auto-registered via VANGUARD_REGISTER_MODULE in EditorModule.cpp
+
+/**
+ * @brief EditorEngine - Configures the engine for Editor usage
+ * Ensures UIModule is loaded.
+ */
+class EditorEngine : public Vanguard::core::Engine
 {
-public:
-    EditorApplication()
+protected:
+    void RegisterModules() override
     {
-        // Editor layer
-        PushOverlay(Vanguard::CreateRef<Vanguard::editor::EditorLayer>());
-        // ImGui layer
-        PushOverlay(Vanguard::CreateRef<Vanguard::core::ImGuiLayer>());
+        // Register core modules (Window, Input)
+        Vanguard::core::Engine::RegisterModules();
+        
+        // Editor requires UI, so we explicitly register it
+        // This prevents the linker from stripping it and ensures it's available
+        m_ModuleManager.RegisterModule<Vanguard::core::UIModule>();
     }
 };
 
 int main()
 {
-    Vanguard::core::Engine::initialize();
+    // Create editor engine
+    EditorEngine engine;
+    
+    // Initialize (loads all registered modules)
+    engine.Initialize();
 
-    EditorApplication app;
-    app.Run();
+    // Run the main loop
+    engine.Run();
 
-    Vanguard::core::Engine::shutdown();
+    // Shutdown
+    engine.Shutdown();
 
     return 0;
 }

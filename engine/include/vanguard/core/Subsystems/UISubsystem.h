@@ -1,0 +1,53 @@
+#pragma once
+
+#include "Vanguard/Core/Subsystem.h"
+#include "Vanguard/Core/Base.h"
+#include "Vanguard/Core/UIPanel.h"
+#include <vector>
+#include <typeindex>
+
+namespace Vanguard::core
+{
+    class WindowSubsystem;
+
+    /**
+     * @brief The main UI System
+     * 
+     * Handles rendering of all UI panels.
+     * Abstraction over the underlying UI Renderer (currently Dear ImGui).
+     */
+    class UISubsystem : public Subsystem
+    {
+    public:
+        UISubsystem() = default;
+        ~UISubsystem() override = default;
+
+        // Subsystem Lifecycle
+        void Initialize() override;
+        void Shutdown() override;
+        void Tick(float DeltaTime) override;
+        int32_t GetTickPriority() const override { return 900; } // Render UI last
+        const char* GetSubsystemName() const override { return "UISubsystem"; }
+        std::vector<std::type_index> GetDependencies() const override;
+
+        /**
+         * @brief Register a generic UI panel
+         */
+        void RegisterPanel(UIPanel* panel);
+
+        /**
+         * @brief Unregister a panel
+         */
+        void UnregisterPanel(UIPanel* panel);
+
+    private:
+        WindowSubsystem* m_WindowSubsystem = nullptr;
+        std::vector<Ref<UIPanel>> m_Panels;
+
+        // Internal rendering helpers
+        void BeginFrame();
+        void RenderPanels();
+        void EndFrame();
+    };
+
+} // namespace Vanguard::core

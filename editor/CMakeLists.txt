@@ -1,6 +1,6 @@
 add_executable(VanguardEditor
     src/main.cpp
-    src/Layers/EditorLayer.cpp
+    src/EditorModule.cpp
 )
 
 target_link_libraries(VanguardEditor
