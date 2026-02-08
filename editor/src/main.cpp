@@ -1,14 +1,15 @@
 #include "Vanguard/Vanguard.h"
 #include "Vanguard/Editor/EditorModule.h"
 #include "Vanguard/Core/Modules/UIModule.h"
+#include "Vanguard/Core/Modules/ProjectModule.h"
 
 // EditorModule is auto-registered via VANGUARD_REGISTER_MODULE in EditorModule.cpp
-// UIModule is NOT auto-registered - it's editor-specific and games don't need it
+// UIModule and ProjectModule are NOT auto-registered - they're editor-specific
 
 /**
  * @brief EditorEngine - Configures the engine for Editor usage
- * Explicitly loads UIModule which is required for editor panels (ImGui).
- * Game applications won't load this module - they only use core 2D rendering.
+ * Explicitly loads UIModule and ProjectModule which are required for editor.
+ * Game applications won't load these modules - they use packaged assets directly.
  */
 class EditorEngine : public Vanguard::core::Engine
 {
@@ -17,6 +18,10 @@ protected:
     {
         // Register core modules (Window, Input)
         Vanguard::core::Engine::RegisterModules();
+        
+        // Editor requires Project module for creating/opening projects
+        // ProjectModule is NOT auto-registered to avoid loading it in shipped game builds
+        m_ModuleManager.RegisterModule<Vanguard::core::ProjectModule>();
         
         // Editor requires UI module for ImGui panels
         // UIModule is NOT auto-registered to avoid loading it in game builds

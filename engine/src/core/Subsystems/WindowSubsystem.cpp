@@ -42,6 +42,19 @@ namespace Vanguard::core
         return m_Window ? m_Window->ShouldClose() : true;
     }
 
+    void WindowSubsystem::SetTitle(const std::string& title)
+    {
+        if (m_Window)
+        {
+            m_Window->SetTitle(title);
+        }
+    }
+
+    std::string WindowSubsystem::GetTitle() const
+    {
+        return m_Window ? m_Window->GetTitle() : "";
+    }
+
     void WindowSubsystem::OnEvent(Event& e)
     {
         // Convert generic events to typed delegate broadcasts

@@ -69,6 +69,17 @@ namespace Vanguard::platform
             return m_Data.Height;
         }
 
+        void SetTitle(const std::string& title) override
+        {
+            m_Data.Title = title;
+            glfwSetWindowTitle(m_Window, title.c_str());
+        }
+
+        std::string GetTitle() const override
+        {
+            return m_Data.Title;
+        }
+
     private:
         void Init(const WindowProperties &props)
         {
@@ -106,6 +117,9 @@ namespace Vanguard::platform
             glfwSetWindowUserPointer(m_Window, &m_Data);
 
             RegisterCallbacks();
+            
+            // Start window maximized for professional editor experience
+            glfwMaximizeWindow(m_Window);
         }
 
         void Shutdown()

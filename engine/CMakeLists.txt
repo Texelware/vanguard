@@ -10,12 +10,14 @@ set(ENGINE_SOURCES
     src/Core/ModuleManager.cpp
     src/Core/Modules/CoreModule.cpp
     src/Core/Modules/UIModule.cpp
+    src/Core/Modules/ProjectModule.cpp
     
     # Subsystem architecture
     src/Core/SubsystemManager.cpp
     src/Core/Subsystems/WindowSubsystem.cpp
     src/Core/Subsystems/InputSubsystem.cpp
     src/Core/Subsystems/UISubsystem.cpp
+    src/Core/Subsystems/ProjectSubsystem.cpp
 )
 
 

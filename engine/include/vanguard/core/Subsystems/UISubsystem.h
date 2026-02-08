@@ -40,6 +40,19 @@ namespace Vanguard::core
          */
         void UnregisterPanel(UIPanel* panel);
 
+        /**
+         * @brief Get a panel by name
+         * @param name The panel name (from GetPanelName())
+         * @return Pointer to the panel, or nullptr if not found
+         */
+        UIPanel* GetPanel(const char* name);
+
+        /**
+         * @brief Get all registered panels
+         * @return Reference to the panels vector
+         */
+        const std::vector<Ref<UIPanel>>& GetPanels() const { return m_Panels; }
+
     private:
         WindowSubsystem* m_WindowSubsystem = nullptr;
         std::vector<Ref<UIPanel>> m_Panels;

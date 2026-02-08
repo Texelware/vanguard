@@ -3,6 +3,7 @@
 #include "Vanguard/Platform/Window.h"
 #include "Vanguard/Core/Log.h"
 #include "Vanguard/Core/UIStyleSet.h"
+#include <cstring>
 
 // ImGui backend implementation - abstracted from public API
 #include <imgui.h>
@@ -214,6 +215,18 @@ namespace Vanguard::core
                 break;
             }
         }
+    }
+
+    UIPanel* UISubsystem::GetPanel(const char* name)
+    {
+        for (const auto& panel : m_Panels)
+        {
+            if (strcmp(panel->GetPanelName(), name) == 0)
+            {
+                return panel.get();
+            }
+        }
+        return nullptr;
     }
 
     void UISubsystem::BeginFrame()

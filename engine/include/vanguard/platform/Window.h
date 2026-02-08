@@ -34,6 +34,18 @@ namespace Vanguard::platform
         virtual uint32_t GetWidth() const = 0;
         virtual uint32_t GetHeight() const = 0;
 
+        /**
+         * @brief Set the window title
+         * @param title New window title
+         */
+        virtual void SetTitle(const std::string& title) = 0;
+
+        /**
+         * @brief Get the current window title
+         * @return Current window title
+         */
+        virtual std::string GetTitle() const = 0;
+
         // Returns Scope for proper ownership transfer
         static Scope<Window> Create(const WindowProperties &props = WindowProperties());
     };
