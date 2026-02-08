@@ -43,6 +43,18 @@ namespace Vanguard::core
          */
         bool ShouldClose() const;
 
+        /**
+         * @brief Set the window title
+         * @param title New window title
+         */
+        void SetTitle(const std::string& title);
+
+        /**
+         * @brief Get the current window title
+         * @return Current window title
+         */
+        std::string GetTitle() const;
+
         // ===== Delegates =====
         // Subscribe to these for type-safe window event notifications
         
