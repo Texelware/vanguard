@@ -1,29 +1,43 @@
 set(ENGINE_SOURCES
+    # Core engine
     src/Core/Engine.cpp
-    src/Core/Application.cpp
     src/Core/Log.cpp
-    src/Core/Input.cpp
-    src/Core/Layer.cpp
-    src/Core/LayerStack.cpp
-    src/Core/ImGuiContext.cpp
-    src/Core/Layers/ImGuiLayer.cpp
+    src/Core/UIStyleSet.cpp
+    # Platform abstraction
+    src/Platform/FileSystem.cpp
+    
+    # Module system
+    src/Core/ModuleManager.cpp
+    src/Core/Modules/CoreModule.cpp
+    src/Core/Modules/UIModule.cpp
+    
+    # Subsystem architecture
+    src/Core/SubsystemManager.cpp
+    src/Core/Subsystems/WindowSubsystem.cpp
+    src/Core/Subsystems/InputSubsystem.cpp
+    src/Core/Subsystems/UISubsystem.cpp
 )
 
-# Platform-specific window implementation
+
+
+# Platform-specific implementations
 if (WIN32)
     list(APPEND ENGINE_SOURCES
         src/Platform/Windows/WindowsWindow.cpp
         src/Platform/Windows/WindowsTime.cpp
+        src/Platform/Windows/WindowsFileSystem.cpp
     )
 elseif (APPLE)
     list(APPEND ENGINE_SOURCES
         src/Platform/Mac/MacWindow.cpp
         src/Platform/Mac/MacTime.cpp
+        src/Platform/Mac/MacFileSystem.cpp
     )
 elseif (UNIX)
     list(APPEND ENGINE_SOURCES
         src/Platform/Linux/LinuxWindow.cpp
         src/Platform/Linux/LinuxTime.cpp
+        src/Platform/Linux/LinuxFileSystem.cpp
     )
 endif()
 

@@ -1,27 +1,42 @@
 #include "Vanguard/Vanguard.h"
-#include "Vanguard/Editor/Layers/EditorLayer.h"
-#include "Vanguard/Core/Layers/ImGuiLayer.h"
+#include "Vanguard/Editor/EditorModule.h"
+#include "Vanguard/Core/Modules/UIModule.h"
 
-class EditorApplication : public Vanguard::core::Application
+// EditorModule is auto-registered via VANGUARD_REGISTER_MODULE in EditorModule.cpp
+// UIModule is NOT auto-registered - it's editor-specific and games don't need it
+
+/**
+ * @brief EditorEngine - Configures the engine for Editor usage
+ * Explicitly loads UIModule which is required for editor panels (ImGui).
+ * Game applications won't load this module - they only use core 2D rendering.
+ */
+class EditorEngine : public Vanguard::core::Engine
 {
-public:
-    EditorApplication()
+protected:
+    void RegisterModules() override
     {
-        // Editor layer
-        PushOverlay(Vanguard::CreateRef<Vanguard::editor::EditorLayer>());
-        // ImGui layer
-        PushOverlay(Vanguard::CreateRef<Vanguard::core::ImGuiLayer>());
+        // Register core modules (Window, Input)
+        Vanguard::core::Engine::RegisterModules();
+        
+        // Editor requires UI module for ImGui panels
+        // UIModule is NOT auto-registered to avoid loading it in game builds
+        m_ModuleManager.RegisterModule<Vanguard::core::UIModule>();
     }
 };
 
 int main()
 {
-    Vanguard::core::Engine::initialize();
+    // Create editor engine
+    EditorEngine engine;
+    
+    // Initialize engine and load all registered modules in dependency order
+    engine.Initialize();
 
-    EditorApplication app;
-    app.Run();
+    // Run the main loop
+    engine.Run();
 
-    Vanguard::core::Engine::shutdown();
+    // Shutdown
+    engine.Shutdown();
 
     return 0;
 }

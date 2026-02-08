@@ -1,6 +1,6 @@
 add_executable(VanguardEditor
     src/main.cpp
-    src/Layers/EditorLayer.cpp
+    src/EditorModule.cpp
 )
 
 target_link_libraries(VanguardEditor
@@ -10,4 +10,12 @@ target_link_libraries(VanguardEditor
 target_include_directories(VanguardEditor
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+# Copy assets folder to executable directory for runtime access
+add_custom_command(TARGET VanguardEditor POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_SOURCE_DIR}/assets"
+        "$<TARGET_FILE_DIR:VanguardEditor>/assets"
+    COMMENT "Copying assets to output directory..."
 )
