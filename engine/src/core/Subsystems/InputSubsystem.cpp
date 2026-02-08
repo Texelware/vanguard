@@ -18,7 +18,7 @@ namespace Vanguard::core
     {
         VG_CORE_INFO("Initializing InputSubsystem...");
         
-        // Get dependency (automatically resolved by SubsystemManager)
+        // Retrieve WindowSubsystem reference from the dependency injection system
         m_WindowSubsystem = GetDependency<WindowSubsystem>();
         
         if (!m_WindowSubsystem)

@@ -26,6 +26,5 @@ namespace Vanguard::core
 
 } // namespace Vanguard::core
 
-// Auto-register UI module
-using Vanguard::core::UIModule;
-VANGUARD_REGISTER_MODULE(UIModule)
+// NOTE: UIModule is NOT auto-registered because it's only needed by the Editor,
+// not by game applications. The Editor manually registers it in EditorEngine::RegisterModules()

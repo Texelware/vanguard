@@ -16,13 +16,13 @@ namespace Vanguard::core
 
         VG_CORE_INFO("Initializing {} subsystems...", m_Subsystems.size());
 
-        // Step 1: Build dependency graph and resolve dependencies
+        // Build dependency graph by resolving subsystem dependencies
         ResolveDependencies();
 
-        // Step 2: Sort subsystems by dependencies (topological sort)
+        // Perform topological sort to ensure dependencies are initialized before dependents
         SortSubsystemsByDependencies();
 
-        // Step 3: Initialize each subsystem in dependency order
+        // Initialize each subsystem in dependency order to avoid initialization failures
         for (auto& subsystem : m_Subsystems)
         {
             VG_CORE_INFO("Initializing subsystem: {}", subsystem->GetSubsystemName());
@@ -88,7 +88,7 @@ namespace Vanguard::core
     {
         VG_CORE_INFO("Resolving subsystem dependencies...");
 
-        // Build type index to subsystem map for quick lookup
+        // Create type-to-instance lookup table for O(1) dependency resolution
         std::unordered_map<std::type_index, Subsystem*> subsystemMap;
         for (auto& subsystem : m_Subsystems)
         {
@@ -111,7 +111,7 @@ namespace Vanguard::core
                 auto it = subsystemMap.find(depType);
                 if (it != subsystemMap.end())
                 {
-                    // Set the resolved dependency
+                    // Inject resolved dependency reference into the subsystem
                     subsystem->SetDependency(depType, it->second);
                 }
                 else
@@ -131,13 +131,13 @@ namespace Vanguard::core
         std::unordered_map<Subsystem*, std::vector<Subsystem*>> adjacencyList;
         std::unordered_map<Subsystem*, int> inDegree;
 
-        // Initialize
+        // Initialize each module's in-degree counter for topological sort
         for (auto& subsystem : m_Subsystems)
         {
             inDegree[subsystem.get()] = 0;
         }
 
-        // Build graph
+        // Construct dependency graph edges for topological sorting
         std::unordered_map<std::type_index, Subsystem*> typeToSubsystem;
         for (auto& subsystem : m_Subsystems)
         {

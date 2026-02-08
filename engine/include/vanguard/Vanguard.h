@@ -21,6 +21,7 @@
 
 // Platform
 #include "Vanguard/Platform/Window.h"
+#include "Vanguard/Platform/FileSystem.h"
 
 // Events
 #include "Vanguard/Core/Event.h"

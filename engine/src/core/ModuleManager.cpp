@@ -68,10 +68,10 @@ namespace Vanguard::core
                 
                 VG_CORE_INFO("Loading module: {}", moduleName);
                 
-                // Give module access to subsystem manager
+                // Inject subsystem manager for module's use during initialization
                 module->SetSubsystemManager(subsystemManager);
                 
-                // Call startup
+                // Invoke module's lifecycle initialization hook
                 module->StartupModule();
                 module->SetLoaded(true);
                 
@@ -163,7 +163,7 @@ namespace Vanguard::core
         std::unordered_map<std::string, std::vector<std::string>> adjacencyList;
         std::unordered_map<std::string, int> inDegree;
 
-        // Initialize
+        // Initialize in-degree counters for Kahn's topological sort algorithm
         for (auto& pair : m_Modules)
         {
             inDegree[pair.first] = 0;

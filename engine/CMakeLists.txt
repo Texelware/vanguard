@@ -2,6 +2,9 @@ set(ENGINE_SOURCES
     # Core engine
     src/Core/Engine.cpp
     src/Core/Log.cpp
+    src/Core/UIStyleSet.cpp
+    # Platform abstraction
+    src/Platform/FileSystem.cpp
     
     # Module system
     src/Core/ModuleManager.cpp
@@ -17,21 +20,24 @@ set(ENGINE_SOURCES
 
 
 
-# Platform-specific window implementation
+# Platform-specific implementations
 if (WIN32)
     list(APPEND ENGINE_SOURCES
         src/Platform/Windows/WindowsWindow.cpp
         src/Platform/Windows/WindowsTime.cpp
+        src/Platform/Windows/WindowsFileSystem.cpp
     )
 elseif (APPLE)
     list(APPEND ENGINE_SOURCES
         src/Platform/Mac/MacWindow.cpp
         src/Platform/Mac/MacTime.cpp
+        src/Platform/Mac/MacFileSystem.cpp
     )
 elseif (UNIX)
     list(APPEND ENGINE_SOURCES
         src/Platform/Linux/LinuxWindow.cpp
         src/Platform/Linux/LinuxTime.cpp
+        src/Platform/Linux/LinuxFileSystem.cpp
     )
 endif()
 

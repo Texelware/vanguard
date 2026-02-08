@@ -18,6 +18,8 @@ CMakeUserPresets.json
 *.vcxproj.user
 *.sln.DotSettings
 
+imgui.ini
+
 # IDEs
 .vscode/
 .idea/

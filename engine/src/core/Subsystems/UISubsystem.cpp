@@ -2,8 +2,9 @@
 #include "Vanguard/Core/Subsystems/WindowSubsystem.h"
 #include "Vanguard/Platform/Window.h"
 #include "Vanguard/Core/Log.h"
+#include "Vanguard/Core/UIStyleSet.h"
 
-// Implementation details (ImGui) are hidden here
+// ImGui backend implementation - abstracted from public API
 #include <imgui.h>
 #include <backends/imgui_impl_glfw.h>
 #include <backends/imgui_impl_opengl3.h>
@@ -24,7 +25,7 @@ namespace Vanguard::core
         m_WindowSubsystem = GetDependency<WindowSubsystem>();
         if (!m_WindowSubsystem) return;
 
-        // Initialize ImGui Implementation
+        // Create and configure ImGui context with docking and viewport support
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGuiIO& io = ImGui::GetIO();
@@ -32,7 +33,142 @@ namespace Vanguard::core
         io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
         io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
+        
+        // Load custom fonts from the centralized style registry
+        UIStyleSet::Get().InitializeDefaultStyles();
+        
+        // Load all registered fonts from the style set
+        auto& allFonts = UIStyleSet::Get().GetAllFonts();
+        bool anyFontLoaded = false;
+        
+        for (auto& [styleName, fontInfo] : allFonts)
+        {
+            ImFont* font = io.Fonts->AddFontFromFileTTF(
+                fontInfo.FilePath.c_str(),
+                fontInfo.Size
+            );
+            
+            if (font)
+            {
+                fontInfo.LoadedFont = font;
+                anyFontLoaded = true;
+                VG_CORE_INFO("Loaded font style: '{}' -> {} ({}px)", 
+                    styleName, fontInfo.FilePath, fontInfo.Size);
+            }
+            else
+            {
+                VG_CORE_WARN("Failed to load font '{}' from: {}", styleName, fontInfo.FilePath);
+            }
+        }
+        
+        
+        if (anyFontLoaded)
+        {
+            // Apply default font to ImGui for all UI rendering
+            ImFont* defaultFont = UIStyleSet::Get().GetFont("MediumFont");
+            if (defaultFont)
+            {
+                io.FontDefault = defaultFont;
+                VG_CORE_INFO("Successfully loaded {} custom font styles (using '{}' as default)", 
+                    allFonts.size(), "MediumFont");
+            }
+            else
+            {
+                VG_CORE_WARN("MediumFont not found, ImGui will use first loaded font");
+            }
+
+            //Set font size
+            io.FontGlobalScale = 1.40f;
+        }
+        else
+        {
+            // Fallback to default ImGui font if no custom fonts loaded
+            VG_CORE_WARN("No custom fonts loaded, using ImGui default font");
+            io.FontGlobalScale = 1.15f; // Set global scale for default font
+        }
+        
+        // Apply base dark theme
         ImGui::StyleColorsDark();
+        
+        ImGuiStyle& style = ImGui::GetStyle();
+        ImVec4* colors = style.Colors;
+        
+        // Professional dark theme: minimal color with high contrast for readability
+        colors[ImGuiCol_Text]                   = ImVec4(1.00f, 1.00f, 1.00f, 1.00f);
+        colors[ImGuiCol_TextDisabled]           = ImVec4(0.50f, 0.50f, 0.50f, 1.00f);
+        colors[ImGuiCol_WindowBg]               = ImVec4(0.06f, 0.06f, 0.06f, 0.94f);
+        colors[ImGuiCol_ChildBg]                = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
+        colors[ImGuiCol_PopupBg]                = ImVec4(0.08f, 0.08f, 0.08f, 0.94f);
+        colors[ImGuiCol_Border]                 = ImVec4(0.43f, 0.43f, 0.50f, 0.50f);
+        colors[ImGuiCol_BorderShadow]           = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
+        colors[ImGuiCol_FrameBg]                = ImVec4(0.16f, 0.29f, 0.48f, 0.54f);
+        colors[ImGuiCol_FrameBgHovered]         = ImVec4(0.26f, 0.59f, 0.98f, 0.40f);
+        colors[ImGuiCol_FrameBgActive]          = ImVec4(0.26f, 0.59f, 0.98f, 0.67f);
+        colors[ImGuiCol_TitleBg]                = ImVec4(0.04f, 0.04f, 0.04f, 1.00f);
+        colors[ImGuiCol_TitleBgActive]          = ImVec4(0.00f, 0.00f, 0.00f, 0.51f);
+        colors[ImGuiCol_TitleBgCollapsed]       = ImVec4(0.16f, 0.29f, 0.48f, 1.00f);
+        colors[ImGuiCol_MenuBarBg]              = ImVec4(0.14f, 0.14f, 0.14f, 1.00f);
+        colors[ImGuiCol_ScrollbarBg]            = ImVec4(0.02f, 0.02f, 0.02f, 0.53f);
+        colors[ImGuiCol_ScrollbarGrab]          = ImVec4(0.31f, 0.31f, 0.31f, 1.00f);
+        colors[ImGuiCol_ScrollbarGrabHovered]   = ImVec4(0.41f, 0.41f, 0.41f, 1.00f);
+        colors[ImGuiCol_ScrollbarGrabActive]    = ImVec4(0.51f, 0.51f, 0.51f, 1.00f);
+        colors[ImGuiCol_CheckMark]              = ImVec4(0.94f, 0.94f, 0.94f, 1.00f);
+        colors[ImGuiCol_SliderGrab]             = ImVec4(0.51f, 0.51f, 0.51f, 0.70f);
+        colors[ImGuiCol_SliderGrabActive]       = ImVec4(0.66f, 0.66f, 0.66f, 1.00f);
+        colors[ImGuiCol_Button]                 = ImVec4(0.44f, 0.44f, 0.44f, 0.40f);
+        colors[ImGuiCol_ButtonHovered]          = ImVec4(0.46f, 0.47f, 0.48f, 1.00f);
+        colors[ImGuiCol_ButtonActive]           = ImVec4(0.42f, 0.42f, 0.42f, 1.00f);
+        colors[ImGuiCol_Header]                 = ImVec4(0.70f, 0.70f, 0.70f, 0.31f);
+        colors[ImGuiCol_HeaderHovered]          = ImVec4(0.70f, 0.70f, 0.70f, 0.80f);
+        colors[ImGuiCol_HeaderActive]           = ImVec4(0.48f, 0.50f, 0.52f, 1.00f);
+        colors[ImGuiCol_Separator]              = ImVec4(0.43f, 0.43f, 0.50f, 0.50f);
+        colors[ImGuiCol_SeparatorHovered]       = ImVec4(0.72f, 0.72f, 0.72f, 0.78f);
+        colors[ImGuiCol_SeparatorActive]        = ImVec4(0.51f, 0.51f, 0.51f, 1.00f);
+        colors[ImGuiCol_ResizeGrip]             = ImVec4(0.91f, 0.91f, 0.91f, 0.25f);
+        colors[ImGuiCol_ResizeGripHovered]      = ImVec4(0.81f, 0.81f, 0.81f, 0.67f);
+        colors[ImGuiCol_ResizeGripActive]       = ImVec4(0.46f, 0.46f, 0.46f, 0.95f);
+        colors[ImGuiCol_Tab]                    = ImVec4(0.00f, 0.00f, 0.00f, 0.52f);
+        colors[ImGuiCol_TabHovered]             = ImVec4(0.14f, 0.14f, 0.14f, 1.00f);
+        colors[ImGuiCol_TabActive]              = ImVec4(0.20f, 0.20f, 0.20f, 0.36f);
+        colors[ImGuiCol_TabUnfocused]           = ImVec4(0.00f, 0.00f, 0.00f, 0.52f);
+        colors[ImGuiCol_TabUnfocusedActive]     = ImVec4(0.14f, 0.14f, 0.14f, 1.00f);
+        colors[ImGuiCol_DockingPreview]         = ImVec4(0.33f, 0.67f, 0.86f, 1.00f);
+        colors[ImGuiCol_DockingEmptyBg]         = ImVec4(0.00f, 0.00f, 0.00f, 1.00f);
+        colors[ImGuiCol_PlotLines]              = ImVec4(1.00f, 0.00f, 0.00f, 1.00f);
+        colors[ImGuiCol_PlotLinesHovered]       = ImVec4(1.00f, 0.00f, 0.00f, 1.00f);
+        colors[ImGuiCol_PlotHistogram]          = ImVec4(1.00f, 0.00f, 0.00f, 1.00f);
+        colors[ImGuiCol_PlotHistogramHovered]   = ImVec4(1.00f, 0.00f, 0.00f, 1.00f);
+        colors[ImGuiCol_TableHeaderBg]          = ImVec4(0.00f, 0.00f, 0.00f, 0.52f);
+        colors[ImGuiCol_TableBorderStrong]      = ImVec4(0.00f, 0.00f, 0.00f, 0.52f);
+        colors[ImGuiCol_TableBorderLight]       = ImVec4(0.28f, 0.28f, 0.28f, 0.29f);
+        colors[ImGuiCol_TableRowBg]             = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
+        colors[ImGuiCol_TableRowBgAlt]          = ImVec4(1.00f, 1.00f, 1.00f, 0.06f);
+        colors[ImGuiCol_TextSelectedBg]         = ImVec4(0.87f, 0.87f, 0.87f, 0.35f);
+        colors[ImGuiCol_DragDropTarget]         = ImVec4(1.00f, 1.00f, 0.00f, 0.90f);
+        colors[ImGuiCol_NavHighlight]           = ImVec4(0.60f, 0.60f, 0.60f, 1.00f);
+        colors[ImGuiCol_NavWindowingHighlight]  = ImVec4(1.00f, 1.00f, 1.00f, 0.70f);
+        colors[ImGuiCol_NavWindowingDimBg]      = ImVec4(0.80f, 0.80f, 0.80f, 0.20f);
+        colors[ImGuiCol_ModalWindowDimBg]       = ImVec4(0.80f, 0.80f, 0.80f, 0.35f);
+        
+        // Configure style parameters: sharp corners and tight spacing for professional appearance
+        style.FramePadding      = ImVec2(4, 2);
+        style.ItemSpacing       = ImVec2(10, 2);
+        style.ItemInnerSpacing  = ImVec2(6, 4);
+        style.Alpha             = 0.95f;
+        style.WindowRounding    = 0.0f;
+        style.ChildRounding     = 0.0f;
+        style.FrameRounding     = 0.0f;
+        style.PopupRounding     = 0.0f;
+        style.ScrollbarRounding = 0.0f;
+        style.GrabRounding      = 0.0f;
+        style.TabRounding       = 0.0f;
+        style.WindowTitleAlign  = ImVec2(0.50f, 0.50f);
+        style.WindowBorderSize  = 1.0f;
+        style.ChildBorderSize   = 1.0f;
+        style.PopupBorderSize   = 1.0f;
+        style.FrameBorderSize   = 1.0f;
+        style.TabBorderSize     = 1.0f;
+        style.IndentSpacing     = 25.0f;
 
         auto window = m_WindowSubsystem->GetWindow();
         GLFWwindow* glfwWindow = static_cast<GLFWwindow*>(window->GetNativeWindow());
@@ -89,8 +225,7 @@ namespace Vanguard::core
 
     void UISubsystem::RenderPanels()
     {
-        // Dockspace is an implementation detail of our UI layout
-        // Use 0 as ID for default behavior in newer ImGui versions
+        // Enable docking over the main viewport for flexible panel layout
         ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport());
 
         for (const auto& panel : m_Panels)
@@ -116,4 +251,4 @@ namespace Vanguard::core
         }
     }
 
-} // namespace Vanguard::core
+} 

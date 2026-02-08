@@ -11,14 +11,18 @@ namespace Vanguard::editor
     {
         VG_CORE_INFO("EditorModule: Starting up...");
 
-        // Get UI Subsystem
         auto* uiSubsystem = GetSubsystemManager()->GetSubsystem<core::UISubsystem>();
         
         if (uiSubsystem)
         {
-            // Register editor panel
+            // Register all editor UI panels with the UI subsystem
             uiSubsystem->RegisterPanel(new EditorPanel());
-            VG_CORE_INFO("EditorModule: Registered EditorPanel");
+            uiSubsystem->RegisterPanel(new SceneHierarchyPanel());
+            uiSubsystem->RegisterPanel(new PropertiesPanel());
+            uiSubsystem->RegisterPanel(new AssetBrowserPanel());
+            uiSubsystem->RegisterPanel(new ConsolePanel());
+            
+            VG_CORE_INFO("EditorModule: Registered all editor panels");
         }
         else
         {
@@ -33,6 +37,6 @@ namespace Vanguard::editor
 
 } // namespace Vanguard::editor
 
-// Auto-register editor module
+// Register module with the engine's module system
 using Vanguard::editor::EditorModule;
 VANGUARD_REGISTER_MODULE(EditorModule)

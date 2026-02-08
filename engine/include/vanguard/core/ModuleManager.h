@@ -13,7 +13,7 @@ namespace Vanguard::core
     class SubsystemManager;
 
     /**
-     * @brief Manages all engine modules (like Unreal's FModuleManager)
+     * @brief Manages all engine modules with dependency resolution
      * 
      * Responsible for:
      * - Loading/unloading modules

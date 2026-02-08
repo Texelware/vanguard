@@ -43,7 +43,7 @@ namespace Vanguard::core
     /**
      * @brief Multicast Delegate - allows multiple functions to be bound and called
      * 
-     * Similar to Unreal Engine's TMulticastDelegate but using modern C++.
+     * Implements the observer pattern using modern C++ features.
      * All bound functions are called when Broadcast() is invoked.
      * 
      * Usage:
@@ -222,7 +222,7 @@ namespace Vanguard::core
     /**
      * @brief Single-cast Delegate - only one function can be bound at a time
      * 
-     * Similar to Unreal's TDelegate.
+     * Provides a type-safe callback mechanism with single listener support.
      * Useful when only one listener should handle an event.
      * 
      * @tparam Args Parameter types for the delegate
@@ -303,8 +303,7 @@ namespace Vanguard::core
 } // namespace Vanguard::core
 
 /**
- * @brief Macro to declare a multicast delegate type
- * Similar to Unreal's DECLARE_MULTICAST_DELEGATE_*
+ * @brief Macro to declare a multicast delegate type with type safety
  * 
  * Usage:
  * VANGUARD_DECLARE_MULTICAST_DELEGATE(FOnPlayerDied);

@@ -12,7 +12,7 @@ namespace Vanguard::core
 
     Engine::Engine()
     {
-        // Initialize logging first
+        // Initialize logging system before any other components for debug output
         Log::Init();
         VG_CORE_INFO("=== Vanguard Engine Starting ===");
     }
@@ -26,23 +26,23 @@ namespace Vanguard::core
     {
         VG_CORE_INFO("Initializing Engine...");
 
-        // Step 1: Register all modules
+        // Register all engine modules (CoreModule, etc.)
         RegisterModules();
 
-        // Step 2: Load all modules (modules register their subsystems)
+        // Load all modules, allowing them to register their subsystems
         m_ModuleManager.LoadAllModules(&m_SubsystemManager);
 
-        // Step 3: Register any additional subsystems not in modules
+        // Register any additional subsystems not provided by modules
         RegisterSubsystems();
 
-        // Step 4: Initialize all subsystems (dependencies auto-resolved)
+        // Initialize all subsystems with automatic dependency resolution
         m_SubsystemManager.InitializeAll();
 
-        // Step 5: Get core subsystem references for convenience
+        // Cache frequently accessed subsystem references for performance
         m_WindowSubsystem = m_SubsystemManager.GetSubsystem<WindowSubsystem>();
         m_InputSubsystem = m_SubsystemManager.GetSubsystem<InputSubsystem>();
 
-        // Step 6: Set up event callback for window
+        // Bind the engine's event handler to the window for event propagation
         if (m_WindowSubsystem)
         {
             m_WindowSubsystem->GetWindow()->SetEventCallback(

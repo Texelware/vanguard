@@ -11,7 +11,7 @@ namespace Vanguard::core
     class SubsystemManager;
 
     /**
-     * @brief Base interface for engine modules (like Unreal's IModuleInterface)
+     * @brief Base interface for engine modules providing lifecycle management
      * 
      * Modules are high-level organizational units that can contain:
      * - Subsystems
@@ -108,7 +108,7 @@ namespace Vanguard::core
 } // namespace Vanguard::core
 
 /**
- * @brief Module registration macro (like Unreal's IMPLEMENT_MODULE)
+ * @brief Module registration macro for dynamic library modules
  * 
  * Usage in your module's .cpp file:
  * 

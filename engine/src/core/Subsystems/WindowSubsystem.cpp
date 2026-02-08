@@ -10,7 +10,7 @@ namespace Vanguard::core
     {
         VG_CORE_INFO("Initializing WindowSubsystem...");
         
-        // Create the platform window
+        // Instantiate platform-specific window implementation (Windows/Linux/Mac)
         m_Window = platform::Window::Create();
         
         if (!m_Window)
