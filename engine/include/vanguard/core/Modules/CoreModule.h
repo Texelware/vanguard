@@ -7,10 +7,10 @@ namespace Vanguard::core
     /**
      * @brief Core engine module
      * 
-     * Contains fundamental engine subsystems:
+     * Contains fundamental engine subsystems needed in both editor and shipped games:
      * - WindowSubsystem
      * - InputSubsystem
-     * - ImGuiSubsystem
+     * - AssetRegistrySubsystem
      */
     class CoreModule : public Module
     {

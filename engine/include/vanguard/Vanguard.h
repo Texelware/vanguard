@@ -18,6 +18,8 @@
 #include "Vanguard/Core/Subsystems/WindowSubsystem.h"
 #include "Vanguard/Core/Subsystems/InputSubsystem.h"
 #include "Vanguard/Core/Subsystems/UISubsystem.h"
+#include "Vanguard/Core/Subsystems/ProjectSubsystem.h"
+#include "Vanguard/Core/Subsystems/AssetRegistrySubsystem.h"
 
 // Platform
 #include "Vanguard/Platform/Window.h"

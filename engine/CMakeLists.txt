@@ -18,6 +18,7 @@ set(ENGINE_SOURCES
     src/Core/Subsystems/InputSubsystem.cpp
     src/Core/Subsystems/UISubsystem.cpp
     src/Core/Subsystems/ProjectSubsystem.cpp
+    src/Core/Subsystems/AssetRegistrySubsystem.cpp
 )
 
 

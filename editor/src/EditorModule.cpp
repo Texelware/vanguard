@@ -98,6 +98,3 @@ namespace Vanguard::editor
 
 } // namespace Vanguard::editor
 
-// Register module with the engine's module system
-using Vanguard::editor::EditorModule;
-VANGUARD_REGISTER_MODULE(EditorModule)

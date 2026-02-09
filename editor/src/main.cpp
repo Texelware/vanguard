@@ -24,8 +24,10 @@ protected:
         m_ModuleManager.RegisterModule<Vanguard::core::ProjectModule>();
         
         // Editor requires UI module for ImGui panels
-        // UIModule is NOT auto-registered to avoid loading it in game builds
         m_ModuleManager.RegisterModule<Vanguard::core::UIModule>();
+
+        // Register the main Editor logic module
+        m_ModuleManager.RegisterModule<Vanguard::editor::EditorModule>();
     }
 };
 
