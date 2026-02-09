@@ -33,8 +33,7 @@ namespace Vanguard::core
         io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
         io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
         io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
-
-        
+      
         // Load custom fonts from the centralized style registry
         UIStyleSet::Get().InitializeDefaultStyles();
         

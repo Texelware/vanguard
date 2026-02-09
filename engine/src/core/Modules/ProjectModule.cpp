@@ -13,6 +13,7 @@ namespace Vanguard::core
         auto* subsystemManager = GetSubsystemManager();
         if (subsystemManager)
         {
+            // ProjectSubsystem is editor-only (manages .vanguard project files)
             subsystemManager->RegisterSubsystem<ProjectSubsystem>();
             
             VG_CORE_INFO("ProjectModule: Registered ProjectSubsystem");
@@ -29,3 +30,4 @@ namespace Vanguard::core
     }
 
 } // namespace Vanguard::core
+
