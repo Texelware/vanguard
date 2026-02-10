@@ -352,23 +352,7 @@ namespace Vanguard::editor
         const char* GetPanelName() const override { return "Properties"; }
     };
 
-    /**
-     * @brief Asset browser panel for project asset management.
-     * 
-     * Provides browsing, importing, and management of project assets including
-     * textures, models, materials, scripts, and other resources.
-     */
-    class AssetBrowserPanel : public core::UIPanel
-    {
-    public:
-        void OnRender() override
-        {
-            ImGui::Begin("Asset Browser");
-            ImGui::End();
-        }
-
-        const char* GetPanelName() const override { return "AssetBrowser"; }
-    };
+    // AssetBrowserPanel is now implemented in Panels/AssetBrowserPanel.h
 
     /**
      * @brief Console panel for displaying engine and application logs.

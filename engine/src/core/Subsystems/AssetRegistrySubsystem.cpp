@@ -597,11 +597,24 @@ namespace Vanguard::core
             return {};
         }
 
-        // Virtual paths start with "/Content/"
-        const std::string contentPrefix = "/Content/";
+        // Accept both "/content" and "/content/" prefixes
+        if (virtualPath == "/content" || virtualPath == "/content/")
+        {
+            return m_ContentDirectory;
+        }
+
+        // Virtual paths start with "/content/" (lowercase)
+        const std::string contentPrefix = "/content/";
         if (virtualPath.rfind(contentPrefix, 0) != 0)
         {
             return {};
+        }
+
+        // Defensive check: ensure virtualPath is long enough before substr
+        if (virtualPath.length() <= contentPrefix.length())
+        {
+            // virtualPath is exactly "/content/" or shorter, no relative part
+            return m_ContentDirectory;
         }
 
         std::string relativePart = virtualPath.substr(contentPrefix.length());
@@ -692,8 +705,8 @@ namespace Vanguard::core
             return "";
         }
 
-        // Create virtual path with consistent forward slashes
-        std::string virtualPath = "/Content/" + relativePath.string();
+        // Create virtual path with consistent forward slashes (lowercase content)
+        std::string virtualPath = "/content/" + relativePath.string();
         
         // Normalize to forward slashes
         std::replace(virtualPath.begin(), virtualPath.end(), '\\', '/');

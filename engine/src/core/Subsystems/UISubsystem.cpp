@@ -1,6 +1,7 @@
 #include "Vanguard/Core/Subsystems/UISubsystem.h"
 #include "Vanguard/Core/Subsystems/WindowSubsystem.h"
 #include "Vanguard/Platform/Window.h"
+#include "Vanguard/Platform/FileSystem.h"
 #include "Vanguard/Core/Log.h"
 #include "Vanguard/Core/UIStyleSet.h"
 #include <cstring>
@@ -10,6 +11,9 @@
 #include <backends/imgui_impl_glfw.h>
 #include <backends/imgui_impl_opengl3.h>
 #include <GLFW/glfw3.h>
+
+// Icon font for UI icons
+#include <IconsFontAwesome6.h>
 
 namespace Vanguard::core
 {
@@ -40,9 +44,17 @@ namespace Vanguard::core
         // Load all registered fonts from the style set
         auto& allFonts = UIStyleSet::Get().GetAllFonts();
         bool anyFontLoaded = false;
+        bool mediumFontFound = false;
         
+        // 1. Load all fonts EXCEPT MediumFont first
         for (auto& [styleName, fontInfo] : allFonts)
         {
+            if (styleName == "MediumFont")
+            {
+                mediumFontFound = true;
+                continue;
+            }
+
             ImFont* font = io.Fonts->AddFontFromFileTTF(
                 fontInfo.FilePath.c_str(),
                 fontInfo.Size
@@ -61,24 +73,61 @@ namespace Vanguard::core
             }
         }
         
-        
-        if (anyFontLoaded)
+        // 2. Load MediumFont LAST (so it's the target for icon merging)
+        float mediumFontSize = 12.0f; // Default fallback
+        if (mediumFontFound)
         {
-            // Apply default font to ImGui for all UI rendering
-            ImFont* defaultFont = UIStyleSet::Get().GetFont("MediumFont");
-            if (defaultFont)
+            auto& fontInfo = allFonts["MediumFont"];
+            mediumFontSize = fontInfo.Size;
+            ImFont* font = io.Fonts->AddFontFromFileTTF(
+                fontInfo.FilePath.c_str(),
+                fontInfo.Size
+            );
+            
+            if (font)
             {
-                io.FontDefault = defaultFont;
-                VG_CORE_INFO("Successfully loaded {} custom font styles (using '{}' as default)", 
-                    allFonts.size(), "MediumFont");
+                fontInfo.LoadedFont = font;
+                io.FontDefault = font;
+                anyFontLoaded = true;
+                VG_CORE_INFO("Loaded font style: 'MediumFont' -> {} ({}px) (Set as Default)", 
+                    fontInfo.FilePath, fontInfo.Size);
             }
             else
             {
-                VG_CORE_WARN("MediumFont not found, ImGui will use first loaded font");
+                VG_CORE_WARN("Failed to load MediumFont from: {}", fontInfo.FilePath);
             }
-
-            //Set font size
-            io.FontGlobalScale = 1.40f;
+        }
+        
+        if (anyFontLoaded)
+        {
+            // Merge icon font into the default font atlas (which appends to the last loaded font - MediumFont)
+            ImFontConfig iconConfig;
+            iconConfig.MergeMode = true;
+            iconConfig.PixelSnapH = true;
+            iconConfig.GlyphMinAdvanceX = mediumFontSize; // Match base font for alignment
+            
+            static const ImWchar icon_ranges[] = { ICON_MIN_FA, ICON_MAX_16_FA, 0 };
+            
+            // Use FileSystem to get the absolute path for the icon font
+            std::string iconFontPath = platform::FileSystem::Get().GetEngineAssetPath("fonts/fa-solid-900.ttf").string();
+            
+            ImFont* iconFont = io.Fonts->AddFontFromFileTTF(
+                iconFontPath.c_str(), 
+                mediumFontSize,  // Icon size MUST match base font size for proper rendering
+                &iconConfig, 
+                icon_ranges
+            );
+            
+            if (iconFont)
+            {
+                VG_CORE_INFO("Loaded FontAwesome icon font (merged into MediumFont at {}px)", mediumFontSize);
+            }
+            else
+            {
+                VG_CORE_WARN("Failed to load FontAwesome icons from {}", iconFontPath);
+            }
+            // Set global scale for UI readability
+            io.FontGlobalScale = 1.20f;
         }
         else
         {

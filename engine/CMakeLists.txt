@@ -76,6 +76,7 @@ target_include_directories(imgui
     PUBLIC
         ${CMAKE_SOURCE_DIR}/third_party/imgui
         ${CMAKE_SOURCE_DIR}/third_party/imgui/backends
+        ${CMAKE_SOURCE_DIR}/third_party/IconFontCppHeaders
 )
 
 target_link_libraries(imgui

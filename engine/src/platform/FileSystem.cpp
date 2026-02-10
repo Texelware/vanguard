@@ -151,6 +151,35 @@ namespace Vanguard::platform
         return result || DirectoryExists(path);
     }
 
+    std::filesystem::path FileSystem::CreateFolder(const std::filesystem::path& parentPath, const std::string& baseName)
+    {
+        if (!DirectoryExists(parentPath))
+        {
+            VG_CORE_ERROR("FileSystem: Parent directory does not exist: '{}'", parentPath.string());
+            return {};
+        }
+
+        // Generate a unique folder name
+        std::filesystem::path newFolderPath = parentPath / baseName;
+        int counter = 1;
+
+        // If folder already exists, append a number
+        while (DirectoryExists(newFolderPath))
+        {
+            newFolderPath = parentPath / (baseName + std::to_string(counter));
+            counter++;
+        }
+
+        // Create the folder
+        if (CreateDirectory(newFolderPath))
+        {
+            VG_CORE_INFO("FileSystem: Created folder: '{}'", newFolderPath.string());
+            return newFolderPath;
+        }
+
+        return {};
+    }
+
     bool FileSystem::RemoveAll(const std::filesystem::path& path)
     {
         std::error_code ec;
@@ -164,6 +193,32 @@ namespace Vanguard::platform
         if (ec)
         {
             VG_CORE_ERROR("FileSystem: Failed to remove '{}': {}", path.string(), ec.message());
+            return false;
+        }
+        
+        return true;
+    }
+
+    bool FileSystem::RenameFile(const std::filesystem::path& oldPath, const std::filesystem::path& newPath)
+    {
+        std::error_code ec;
+        
+        if (!std::filesystem::exists(oldPath))
+        {
+            VG_CORE_ERROR("FileSystem: Cannot rename - source path does not exist: '{}'", oldPath.string());
+            return false;
+        }
+        
+        if (std::filesystem::exists(newPath))
+        {
+            VG_CORE_ERROR("FileSystem: Cannot rename - destination path already exists: '{}'", newPath.string());
+            return false;
+        }
+        
+        std::filesystem::rename(oldPath, newPath, ec);
+        if (ec)
+        {
+            VG_CORE_ERROR("FileSystem: Failed to rename '{}' to '{}': {}", oldPath.string(), newPath.string(), ec.message());
             return false;
         }
         
