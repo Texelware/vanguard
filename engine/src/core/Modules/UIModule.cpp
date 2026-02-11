@@ -1,6 +1,7 @@
 #include "Vanguard/Core/Modules/UIModule.h"
 #include "Vanguard/Core/SubsystemManager.h"
 #include "Vanguard/Core/Subsystems/UISubsystem.h"
+#include "Vanguard/Platform/VulkanContext.h" // Needed for UISubsystem destructor
 #include "Vanguard/Core/ModuleManager.h"
 #include "Vanguard/Core/Log.h"
 

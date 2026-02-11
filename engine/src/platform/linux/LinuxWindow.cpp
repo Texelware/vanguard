@@ -41,7 +41,7 @@ namespace Vanguard::platform
         void OnUpdate() override
         {
             glfwPollEvents();
-            glfwSwapBuffers(m_Window);
+            // Note: Vulkan swap chain presentation is handled by the renderer
         }
 
         bool ShouldClose() const override
@@ -94,9 +94,8 @@ namespace Vanguard::platform
 
             context.AddReference();
 
-            // Linux can use OpenGL or Vulkan - keeping OpenGL for consistency with Windows
-            // If you want Vulkan, uncomment the next line:
-            // glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+            // Configure GLFW for Vulkan (no OpenGL context)
+            glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 
             m_Window = glfwCreateWindow(
                 props.width,
@@ -112,7 +111,6 @@ namespace Vanguard::platform
                 throw std::runtime_error("GLFW window creation failed");
             }
 
-            glfwMakeContextCurrent(m_Window);
 
             m_Data.Title = props.title;
             m_Data.Width = props.width;

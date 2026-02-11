@@ -5,6 +5,7 @@ set(ENGINE_SOURCES
     src/Core/UIStyleSet.cpp
     # Platform abstraction
     src/Platform/FileSystem.cpp
+    src/Platform/VulkanContext.cpp
     
     # Module system
     src/Core/ModuleManager.cpp
@@ -44,7 +45,7 @@ elseif (UNIX)
     )
 endif()
 
-find_package(OpenGL REQUIRED)
+find_package(Vulkan REQUIRED)
 
 # GLFW options
 set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -69,7 +70,7 @@ add_library(imgui
     ${CMAKE_SOURCE_DIR}/third_party/imgui/imgui_widgets.cpp
     ${CMAKE_SOURCE_DIR}/third_party/imgui/imgui_demo.cpp
     ${CMAKE_SOURCE_DIR}/third_party/imgui/backends/imgui_impl_glfw.cpp
-    ${CMAKE_SOURCE_DIR}/third_party/imgui/backends/imgui_impl_opengl3.cpp
+    ${CMAKE_SOURCE_DIR}/third_party/imgui/backends/imgui_impl_vulkan.cpp
 )
 
 target_include_directories(imgui
@@ -80,7 +81,7 @@ target_include_directories(imgui
 )
 
 target_link_libraries(imgui
-    PRIVATE glfw OpenGL::GL
+    PRIVATE glfw Vulkan::Vulkan
 )
 
 # Vanguard Engine Configuration
@@ -92,7 +93,7 @@ target_include_directories(VanguardEngine
 
 target_link_libraries(VanguardEngine
     PRIVATE glfw
-    PRIVATE OpenGL::GL
+    PRIVATE Vulkan::Vulkan
     PUBLIC spdlog
     PUBLIC imgui
 )

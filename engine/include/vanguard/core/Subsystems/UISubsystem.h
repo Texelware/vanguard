@@ -9,6 +9,15 @@
 namespace Vanguard::core
 {
     class WindowSubsystem;
+}
+
+namespace Vanguard::platform
+{
+    class VulkanContext;
+}
+
+namespace Vanguard::core
+{
 
     /**
      * @brief The main UI System
@@ -20,7 +29,7 @@ namespace Vanguard::core
     {
     public:
         UISubsystem() = default;
-        ~UISubsystem() override = default;
+        ~UISubsystem() override; // Defined in .cpp due to VulkanContext forward declaration
 
         // Subsystem Lifecycle
         void Initialize() override;
@@ -55,6 +64,7 @@ namespace Vanguard::core
 
     private:
         WindowSubsystem* m_WindowSubsystem = nullptr;
+        Scope<platform::VulkanContext> m_VulkanContext;
         std::vector<Ref<UIPanel>> m_Panels;
 
         // Internal rendering helpers

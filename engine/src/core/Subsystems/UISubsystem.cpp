@@ -9,8 +9,9 @@
 // ImGui backend implementation - abstracted from public API
 #include <imgui.h>
 #include <backends/imgui_impl_glfw.h>
-#include <backends/imgui_impl_opengl3.h>
+#include <backends/imgui_impl_vulkan.h>
 #include <GLFW/glfw3.h>
+#include "Vanguard/Platform/VulkanContext.h"
 
 // Icon font for UI icons
 #include <IconsFontAwesome6.h>
@@ -22,6 +23,8 @@ namespace Vanguard::core
     {
         return { DependsOn<WindowSubsystem>() };
     }
+
+    UISubsystem::~UISubsystem() = default;
 
     void UISubsystem::Initialize()
     {
@@ -222,19 +225,44 @@ namespace Vanguard::core
         auto window = m_WindowSubsystem->GetWindow();
         GLFWwindow* glfwWindow = static_cast<GLFWwindow*>(window->GetNativeWindow());
 
-        ImGui_ImplGlfw_InitForOpenGL(glfwWindow, true);
-        ImGui_ImplOpenGL3_Init("#version 450");
+        // Initialize Vulkan context
+        m_VulkanContext = CreateScope<platform::VulkanContext>(glfwWindow);
+
+        // Initialize ImGui for GLFW + Vulkan
+        ImGui_ImplGlfw_InitForVulkan(glfwWindow, true);
+
+        ImGui_ImplVulkan_InitInfo init_info = {};
+        init_info.ApiVersion = VK_API_VERSION_1_0;
+        init_info.Instance = m_VulkanContext->GetInstance();
+        init_info.PhysicalDevice = m_VulkanContext->GetPhysicalDevice();
+        init_info.Device = m_VulkanContext->GetDevice();
+        init_info.QueueFamily = 0; // Graphics queue family
+        init_info.Queue = m_VulkanContext->GetGraphicsQueue();
+        init_info.PipelineCache = VK_NULL_HANDLE;
+        init_info.DescriptorPool = m_VulkanContext->GetDescriptorPool();
+        init_info.MinImageCount = m_VulkanContext->GetMinImageCount();
+        init_info.ImageCount = m_VulkanContext->GetImageCount();
+        init_info.Allocator = nullptr;
+        init_info.CheckVkResultFn = nullptr;
+
+        // Configure pipeline info for main viewport
+        init_info.PipelineInfoMain.RenderPass = m_VulkanContext->GetRenderPass();
+        init_info.PipelineInfoMain.Subpass = 0;
+        init_info.PipelineInfoMain.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
+
+        ImGui_ImplVulkan_Init(&init_info);
         
-        VG_CORE_INFO("UI System initialized (Backend: Dear ImGui)");
+        VG_CORE_INFO("UI System initialized (Backend: Dear ImGui + Vulkan)");
     }
 
     void UISubsystem::Shutdown()
     {
         VG_CORE_INFO("Shutting down UI System...");
         m_Panels.clear();
-        ImGui_ImplOpenGL3_Shutdown();
+        ImGui_ImplVulkan_Shutdown();
         ImGui_ImplGlfw_Shutdown();
         ImGui::DestroyContext();
+        m_VulkanContext.reset(); // Destroy Vulkan context last
     }
 
     void UISubsystem::Tick(float DeltaTime)
@@ -279,7 +307,8 @@ namespace Vanguard::core
 
     void UISubsystem::BeginFrame()
     {
-        ImGui_ImplOpenGL3_NewFrame();
+        m_VulkanContext->BeginFrame();
+        ImGui_ImplVulkan_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
     }
@@ -301,15 +330,15 @@ namespace Vanguard::core
     void UISubsystem::EndFrame()
     {
         ImGui::Render();
-        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+        ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), m_VulkanContext->GetCurrentCommandBuffer());
 
         if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
         {
-            GLFWwindow* backup = glfwGetCurrentContext();
             ImGui::UpdatePlatformWindows();
             ImGui::RenderPlatformWindowsDefault();
-            glfwMakeContextCurrent(backup);
         }
+
+        m_VulkanContext->EndFrame();
     }
 
 } 

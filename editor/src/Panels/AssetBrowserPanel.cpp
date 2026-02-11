@@ -72,7 +72,8 @@ namespace Vanguard::editor
         ImGui::Separator();
         
         // Two-panel layout: Folder tree on left, assets on right
-        ImGui::BeginChild("LeftPanel", ImVec2(250, 0), true);
+        // Disable scrolling on the main panel container so header doesn't scroll
+        ImGui::BeginChild("LeftPanel", ImVec2(250, 0), true, ImGuiWindowFlags_NoScrollbar);
         RenderFolderTree();
         ImGui::EndChild();
         
@@ -218,7 +219,65 @@ namespace Vanguard::editor
         
         if (!m_AllFolders.empty())
         {
-            RenderFolderTreeNode("/content", "content");
+            // Manually render root "content" node to control scrolling behavior
+            // We want "Folders" header and "content" node to be fixed, 
+            // and only children of content to be scrollable.
+            
+            const std::string rootPath = "/content";
+            const std::string displayName = "content";
+            
+            ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | 
+                                       ImGuiTreeNodeFlags_OpenOnDoubleClick | 
+                                       ImGuiTreeNodeFlags_SpanAvailWidth |
+                                       ImGuiTreeNodeFlags_DefaultOpen;
+            
+            // Highlight if this is the current directory
+            if (rootPath == m_CurrentDirectory)
+            {
+                flags |= ImGuiTreeNodeFlags_Selected;
+            }
+            
+            // Render root node
+            bool nodeOpen = ImGui::TreeNodeEx(rootPath.c_str(), flags, "%s %s", ICON_FA_FOLDER, displayName.c_str());
+            
+            // Click to navigate
+            if (ImGui::IsItemClicked())
+            {
+                NavigateToDirectory(rootPath);
+            }
+            
+            // Context menu for root (only New Folder allowed)
+            std::string folderContextMenuId = "FolderContext##" + rootPath;
+            if (ImGui::BeginPopupContextItem(folderContextMenuId.c_str()))
+            {
+                if (ImGui::MenuItem(ICON_FA_FOLDER_PLUS " New Folder"))
+                {
+                    CreateFolderInDirectory(rootPath);
+                }
+                ImGui::EndPopup();
+            }
+            
+            if (nodeOpen)
+            {
+                // Create a child window for the scrollable content area
+                // Leave 0 for size to take up remaining space
+                ImGui::BeginChild("FolderTreeScrollRegion", ImVec2(0, 0), false, ImGuiWindowFlags_HorizontalScrollbar);
+                
+                auto subdirs = GetImmediateSubdirectories(rootPath);
+                for (const auto& subdir : subdirs)
+                {
+                    // Extract display name from path
+                    std::string subdirName = subdir;
+                    size_t lastSlash = subdirName.find_last_of('/');
+                    if (lastSlash != std::string::npos)
+                        subdirName = subdirName.substr(lastSlash + 1);
+                    
+                    RenderFolderTreeNode(subdir, subdirName);
+                }
+                
+                ImGui::EndChild();
+                ImGui::TreePop();
+            }
         }
         else
         {
@@ -258,6 +317,19 @@ namespace Vanguard::editor
         if (!hasChildren)
         {
             flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
+        }
+
+        // Auto-expand if a child is being renamed (so we can see the new folder)
+        if (!m_RenamingFolderPath.empty() && hasChildren)
+        {
+             // Check if this folder is a parent of the renaming folder
+             // e.g. virtualPath="/content", m_RenamingFolderPath="/content/NewFolder"
+             if (m_RenamingFolderPath.length() > virtualPath.length() && 
+                 m_RenamingFolderPath.find(virtualPath) == 0 &&
+                 m_RenamingFolderPath[virtualPath.length()] == '/')
+             {
+                 ImGui::SetNextItemOpen(true);
+             }
         }
         
         // Render the tree node normally first
