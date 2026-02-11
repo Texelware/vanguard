@@ -76,6 +76,7 @@ namespace Vanguard::editor
         // === Folder Creation ===
         void CreateFolderInCurrentDirectory();
         void CreateFolderInDirectory(const std::string& virtualPath);
+        void DeleteFolder(const std::string& virtualPath);
         
         // === Event Handlers ===
         void OnAssetDiscovered(const std::string& path, core::EAssetType type);

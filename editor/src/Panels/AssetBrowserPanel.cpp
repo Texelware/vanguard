@@ -290,6 +290,13 @@ namespace Vanguard::editor
                     {
                         StartRenamingFolder(virtualPath);
                     }
+                    
+                    if (ImGui::MenuItem(ICON_FA_TRASH " Delete"))
+                    {
+                        DeleteFolder(virtualPath);
+                    }
+                    
+
                 }
                 
                 ImGui::EndPopup();
@@ -1396,6 +1403,68 @@ namespace Vanguard::editor
         // We'll do this on the next frame after the folder hierarchy is rebuilt
         // For now, just store the path and we'll trigger rename after rebuild
         StartRenamingFolder(newFolderVirtualPath);
+    }
+
+    void AssetBrowserPanel::DeleteFolder(const std::string& virtualPath)
+    {
+        // Safety check: never delete root content folder
+        if (virtualPath == "/content")
+        {
+            VG_CORE_WARN("Cannot delete root content folder");
+            return;
+        }
+
+        // Get absolute path using AssetRegistry helper
+        std::filesystem::path fullPath = m_AssetRegistry->ToAbsolutePath(virtualPath);
+        
+        if (fullPath.empty())
+        {
+            VG_CORE_ERROR("Invalid virtual path for deletion: {}", virtualPath);
+            return;
+        }
+
+        // Additional safety check to ensure we are strictly under content directory
+        std::filesystem::path contentDir = m_AssetRegistry->GetContentDirectory();
+        std::filesystem::path canonicalContent = std::filesystem::weakly_canonical(contentDir);
+        std::filesystem::path canonicalTarget = std::filesystem::weakly_canonical(fullPath);
+        
+        // Check if target is actually inside content dir
+        // path string comparison or helper
+        std::string contentPathStr = canonicalContent.string();
+        std::string targetPathStr = canonicalTarget.string();
+        
+        if (targetPathStr.find(contentPathStr) != 0 || targetPathStr == contentPathStr)
+        {
+             VG_CORE_ERROR("Security check failed: Cannot delete folders outside content directory: {}", fullPath.string());
+             return;
+        }
+        
+        VG_CORE_INFO("Deleting folder: {} -> {}", virtualPath, fullPath.string());
+        
+        if (platform::FileSystem::Get().RemoveAll(fullPath))
+        {
+            VG_CORE_INFO("Folder deleted successfully");
+            
+            // Navigate to parent if we were inside the deleted folder or any of its subfolders
+            // If current directory starts with the deleted folder path
+            if (m_CurrentDirectory.find(virtualPath) == 0)
+            {
+                // Navigate to parent of deleted folder
+                size_t lastSlash = virtualPath.find_last_of('/');
+                std::string parentPath = virtualPath.substr(0, lastSlash);
+                if (parentPath.empty()) parentPath = "/content"; // Should be /content if deleting a top level folder
+                NavigateToDirectory(parentPath);
+            }
+            
+            // Force refresh of asset registry and UI
+            m_AssetRegistry->ScanContentDirectory(true);
+            m_NeedsRefresh = true;
+            m_NeedsFolderRebuild = true;
+        }
+        else
+        {
+            VG_CORE_ERROR("Failed to delete folder: {}", fullPath.string());
+        }
     }
 
     void AssetBrowserPanel::StartRenamingFolder(const std::string& virtualPath)
