@@ -2,6 +2,7 @@
 
 #include "Vanguard/Core/Subsystem.h"
 #include "Vanguard/Core/Delegate.h"
+#include "Vanguard/Core/Subsystems/ProjectSubsystem.h"
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -10,9 +11,6 @@
 #include <optional>
 #include <chrono>
 #include <mutex>
-
-// Forward declaration for dependency resolution
-namespace Vanguard::core { class ProjectSubsystem; }
 
 namespace Vanguard::core
 {
@@ -199,6 +197,16 @@ namespace Vanguard::core
         void Tick(float DeltaTime) override;
         int32_t GetTickPriority() const override { return 100; }  // After ProjectSubsystem (if present)
         const char* GetSubsystemName() const override { return "AssetRegistrySubsystem"; }
+        
+        /**
+         * @brief Declare optional dependency on ProjectSubsystem
+         * In editor mode, ProjectSubsystem provides the content directory.
+         * In shipped games, this dependency won't be available.
+         */
+        std::vector<std::type_index> GetDependencies() const override
+        {
+            return { DependsOn<ProjectSubsystem>() };
+        }
 
         // ===== Registry Operations =====
         
@@ -334,6 +342,11 @@ namespace Vanguard::core
          * @return Absolute filesystem path
          */
         std::filesystem::path ToAbsolutePath(const std::string& virtualPath) const;
+
+        /**
+         * @brief Get the content directory path
+         */
+        std::filesystem::path GetContentDirectory() const { return m_ContentDirectory; }
 
         // ===== File Watching =====
         

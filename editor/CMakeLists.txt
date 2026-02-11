@@ -1,6 +1,7 @@
 add_executable(VanguardEditor
     src/main.cpp
     src/EditorModule.cpp
+    src/Panels/AssetBrowserPanel.cpp
 )
 
 target_link_libraries(VanguardEditor

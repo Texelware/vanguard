@@ -41,7 +41,7 @@ namespace Vanguard::platform
         void OnUpdate() override
         {
             glfwPollEvents();
-            glfwSwapBuffers(m_Window);
+            // Note: Vulkan swap chain presentation is handled by the renderer
         }
 
         bool ShouldClose() const override
@@ -94,12 +94,9 @@ namespace Vanguard::platform
 
             context.AddReference();
 
-            // macOS requires forward-compatible core profile for OpenGL 3.2+
-            // If using Metal/Vulkan in the future, use GLFW_NO_API instead
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-            glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
-            glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-            glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
+            // Configure GLFW for Vulkan (no OpenGL context)
+            // Note: macOS Vulkan support requires MoltenVK to be installed
+            glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 
             m_Window = glfwCreateWindow(
                 props.width,
@@ -115,7 +112,6 @@ namespace Vanguard::platform
                 throw std::runtime_error("GLFW window creation failed");
             }
 
-            glfwMakeContextCurrent(m_Window);
 
             m_Data.Title = props.title;
             m_Data.Width = props.width;

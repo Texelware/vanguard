@@ -138,11 +138,27 @@ namespace Vanguard::platform
         bool CreateDirectories(const std::filesystem::path& path);
 
         /**
+         * @brief Create a new folder with auto-generated name (e.g., "NewFolder", "NewFolder1", etc.)
+         * @param parentPath Parent directory where the folder should be created
+         * @param baseName Base name for the folder (default: "NewFolder")
+         * @return Path to the created folder, or empty path on failure
+         */
+        std::filesystem::path CreateFolder(const std::filesystem::path& parentPath, const std::string& baseName = "NewFolder");
+
+        /**
          * @brief Remove a file or directory (recursively for directories)
          * @param path Path to remove
          * @return true if removed successfully
          */
         bool RemoveAll(const std::filesystem::path& path);
+
+        /**
+         * @brief Rename/move a file or directory
+         * @param oldPath Current path
+         * @param newPath New path
+         * @return true if renamed successfully, false on error
+         */
+        bool RenameFile(const std::filesystem::path& oldPath, const std::filesystem::path& newPath);
 
         /**
          * @brief Get all files in a directory with a specific extension
@@ -189,6 +205,21 @@ namespace Vanguard::platform
          * @return Extension including the dot (e.g., ".txt")
          */
         std::string GetExtension(const std::filesystem::path& path);
+
+        // ===== Platform Dialogs =====
+
+        /**
+         * @brief Open a native file picker dialog to select files
+         * Platform-specific implementation required.
+         * @param title Dialog window title
+         * @param filters File type filters (e.g., "Image Files (*.png;*.jpg)\0*.png;*.jpg\0")
+         * @param allowMultiple Allow selecting multiple files
+         * @return Vector of selected file paths (empty if cancelled)
+         */
+        virtual std::vector<std::filesystem::path> OpenFileDialog(
+            const std::string& title = "Select Files",
+            const std::string& filters = "",
+            bool allowMultiple = true) = 0;
 
     protected:
         // Cache the executable directory to avoid repeated system calls

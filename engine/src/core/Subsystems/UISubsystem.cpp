@@ -1,6 +1,7 @@
 #include "Vanguard/Core/Subsystems/UISubsystem.h"
 #include "Vanguard/Core/Subsystems/WindowSubsystem.h"
 #include "Vanguard/Platform/Window.h"
+#include "Vanguard/Platform/FileSystem.h"
 #include "Vanguard/Core/Log.h"
 #include "Vanguard/Core/UIStyleSet.h"
 #include <cstring>
@@ -8,8 +9,12 @@
 // ImGui backend implementation - abstracted from public API
 #include <imgui.h>
 #include <backends/imgui_impl_glfw.h>
-#include <backends/imgui_impl_opengl3.h>
+#include <backends/imgui_impl_vulkan.h>
 #include <GLFW/glfw3.h>
+#include "Vanguard/Platform/VulkanContext.h"
+
+// Icon font for UI icons
+#include <IconsFontAwesome6.h>
 
 namespace Vanguard::core
 {
@@ -18,6 +23,8 @@ namespace Vanguard::core
     {
         return { DependsOn<WindowSubsystem>() };
     }
+
+    UISubsystem::~UISubsystem() = default;
 
     void UISubsystem::Initialize()
     {
@@ -30,6 +37,16 @@ namespace Vanguard::core
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGuiIO& io = ImGui::GetIO();
+
+        
+        auto configDir = platform::FileSystem::Get().GetExecutableDirectory() / "config" / "editor" / "layout";
+        if (!platform::FileSystem::Get().DirectoryExists(configDir))
+        {
+            platform::FileSystem::Get().CreateDirectories(configDir);
+        }
+
+        m_IniFilename = (configDir / "default.ini").string();
+        io.IniFilename = m_IniFilename.c_str();
         io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
         io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
         io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
@@ -40,9 +57,17 @@ namespace Vanguard::core
         // Load all registered fonts from the style set
         auto& allFonts = UIStyleSet::Get().GetAllFonts();
         bool anyFontLoaded = false;
+        bool mediumFontFound = false;
         
+        // 1. Load all fonts EXCEPT MediumFont first
         for (auto& [styleName, fontInfo] : allFonts)
         {
+            if (styleName == "MediumFont")
+            {
+                mediumFontFound = true;
+                continue;
+            }
+
             ImFont* font = io.Fonts->AddFontFromFileTTF(
                 fontInfo.FilePath.c_str(),
                 fontInfo.Size
@@ -61,24 +86,61 @@ namespace Vanguard::core
             }
         }
         
-        
-        if (anyFontLoaded)
+        // 2. Load MediumFont LAST (so it's the target for icon merging)
+        float mediumFontSize = 12.0f; // Default fallback
+        if (mediumFontFound)
         {
-            // Apply default font to ImGui for all UI rendering
-            ImFont* defaultFont = UIStyleSet::Get().GetFont("MediumFont");
-            if (defaultFont)
+            auto& fontInfo = allFonts["MediumFont"];
+            mediumFontSize = fontInfo.Size;
+            ImFont* font = io.Fonts->AddFontFromFileTTF(
+                fontInfo.FilePath.c_str(),
+                fontInfo.Size
+            );
+            
+            if (font)
             {
-                io.FontDefault = defaultFont;
-                VG_CORE_INFO("Successfully loaded {} custom font styles (using '{}' as default)", 
-                    allFonts.size(), "MediumFont");
+                fontInfo.LoadedFont = font;
+                io.FontDefault = font;
+                anyFontLoaded = true;
+                VG_CORE_INFO("Loaded font style: 'MediumFont' -> {} ({}px) (Set as Default)", 
+                    fontInfo.FilePath, fontInfo.Size);
             }
             else
             {
-                VG_CORE_WARN("MediumFont not found, ImGui will use first loaded font");
+                VG_CORE_WARN("Failed to load MediumFont from: {}", fontInfo.FilePath);
             }
-
-            //Set font size
-            io.FontGlobalScale = 1.40f;
+        }
+        
+        if (anyFontLoaded)
+        {
+            // Merge icon font into the default font atlas (which appends to the last loaded font - MediumFont)
+            ImFontConfig iconConfig;
+            iconConfig.MergeMode = true;
+            iconConfig.PixelSnapH = true;
+            iconConfig.GlyphMinAdvanceX = mediumFontSize; // Match base font for alignment
+            
+            static const ImWchar icon_ranges[] = { ICON_MIN_FA, ICON_MAX_16_FA, 0 };
+            
+            // Use FileSystem to get the absolute path for the icon font
+            std::string iconFontPath = platform::FileSystem::Get().GetEngineAssetPath("fonts/fa-solid-900.ttf").string();
+            
+            ImFont* iconFont = io.Fonts->AddFontFromFileTTF(
+                iconFontPath.c_str(), 
+                mediumFontSize,  // Icon size MUST match base font size for proper rendering
+                &iconConfig, 
+                icon_ranges
+            );
+            
+            if (iconFont)
+            {
+                VG_CORE_INFO("Loaded FontAwesome icon font (merged into MediumFont at {}px)", mediumFontSize);
+            }
+            else
+            {
+                VG_CORE_WARN("Failed to load FontAwesome icons from {}", iconFontPath);
+            }
+            // Set global scale for UI readability
+            io.FontGlobalScale = 1.20f;
         }
         else
         {
@@ -173,19 +235,44 @@ namespace Vanguard::core
         auto window = m_WindowSubsystem->GetWindow();
         GLFWwindow* glfwWindow = static_cast<GLFWwindow*>(window->GetNativeWindow());
 
-        ImGui_ImplGlfw_InitForOpenGL(glfwWindow, true);
-        ImGui_ImplOpenGL3_Init("#version 450");
+        // Initialize Vulkan context
+        m_VulkanContext = CreateScope<platform::VulkanContext>(glfwWindow);
+
+        // Initialize ImGui for GLFW + Vulkan
+        ImGui_ImplGlfw_InitForVulkan(glfwWindow, true);
+
+        ImGui_ImplVulkan_InitInfo init_info = {};
+        init_info.ApiVersion = VK_API_VERSION_1_0;
+        init_info.Instance = m_VulkanContext->GetInstance();
+        init_info.PhysicalDevice = m_VulkanContext->GetPhysicalDevice();
+        init_info.Device = m_VulkanContext->GetDevice();
+        init_info.QueueFamily = 0; // Graphics queue family
+        init_info.Queue = m_VulkanContext->GetGraphicsQueue();
+        init_info.PipelineCache = VK_NULL_HANDLE;
+        init_info.DescriptorPool = m_VulkanContext->GetDescriptorPool();
+        init_info.MinImageCount = m_VulkanContext->GetMinImageCount();
+        init_info.ImageCount = m_VulkanContext->GetImageCount();
+        init_info.Allocator = nullptr;
+        init_info.CheckVkResultFn = nullptr;
+
+        // Configure pipeline info for main viewport
+        init_info.PipelineInfoMain.RenderPass = m_VulkanContext->GetRenderPass();
+        init_info.PipelineInfoMain.Subpass = 0;
+        init_info.PipelineInfoMain.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
+
+        ImGui_ImplVulkan_Init(&init_info);
         
-        VG_CORE_INFO("UI System initialized (Backend: Dear ImGui)");
+        VG_CORE_INFO("UI System initialized (Backend: Dear ImGui + Vulkan)");
     }
 
     void UISubsystem::Shutdown()
     {
         VG_CORE_INFO("Shutting down UI System...");
         m_Panels.clear();
-        ImGui_ImplOpenGL3_Shutdown();
+        ImGui_ImplVulkan_Shutdown();
         ImGui_ImplGlfw_Shutdown();
         ImGui::DestroyContext();
+        m_VulkanContext.reset(); // Destroy Vulkan context last
     }
 
     void UISubsystem::Tick(float DeltaTime)
@@ -230,7 +317,8 @@ namespace Vanguard::core
 
     void UISubsystem::BeginFrame()
     {
-        ImGui_ImplOpenGL3_NewFrame();
+        m_VulkanContext->BeginFrame();
+        ImGui_ImplVulkan_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
     }
@@ -252,15 +340,15 @@ namespace Vanguard::core
     void UISubsystem::EndFrame()
     {
         ImGui::Render();
-        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+        ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), m_VulkanContext->GetCurrentCommandBuffer());
 
         if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
         {
-            GLFWwindow* backup = glfwGetCurrentContext();
             ImGui::UpdatePlatformWindows();
             ImGui::RenderPlatformWindowsDefault();
-            glfwMakeContextCurrent(backup);
         }
+
+        m_VulkanContext->EndFrame();
     }
 
 } 

@@ -5,6 +5,7 @@
 #include "Vanguard/Core/Subsystems/WindowSubsystem.h"
 #include "Vanguard/Core/ModuleManager.h"
 #include "Vanguard/Core/Log.h"
+#include "Panels/AssetBrowserPanel.h"
 
 namespace Vanguard::editor
 {
@@ -27,7 +28,7 @@ namespace Vanguard::editor
             uiSubsystem->RegisterPanel(new EditorPanel());
             uiSubsystem->RegisterPanel(new SceneHierarchyPanel());
             uiSubsystem->RegisterPanel(new PropertiesPanel());
-            uiSubsystem->RegisterPanel(new AssetBrowserPanel());
+            uiSubsystem->RegisterPanel(new AssetBrowserPanel(subsystemManager));
             uiSubsystem->RegisterPanel(new ConsolePanel());
             
             VG_CORE_INFO("EditorModule: Registered all editor panels");
