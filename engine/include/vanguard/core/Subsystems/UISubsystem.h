@@ -4,7 +4,9 @@
 #include "Vanguard/Core/Base.h"
 #include "Vanguard/Core/UIPanel.h"
 #include <vector>
+
 #include <typeindex>
+#include <string>
 
 namespace Vanguard::core
 {
@@ -65,7 +67,9 @@ namespace Vanguard::core
     private:
         WindowSubsystem* m_WindowSubsystem = nullptr;
         Scope<platform::VulkanContext> m_VulkanContext;
+
         std::vector<Ref<UIPanel>> m_Panels;
+        std::string m_IniFilename;
 
         // Internal rendering helpers
         void BeginFrame();

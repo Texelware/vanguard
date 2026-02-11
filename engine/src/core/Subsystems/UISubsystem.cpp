@@ -37,6 +37,16 @@ namespace Vanguard::core
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGuiIO& io = ImGui::GetIO();
+
+        
+        auto configDir = platform::FileSystem::Get().GetExecutableDirectory() / "config" / "editor" / "layout";
+        if (!platform::FileSystem::Get().DirectoryExists(configDir))
+        {
+            platform::FileSystem::Get().CreateDirectories(configDir);
+        }
+
+        m_IniFilename = (configDir / "default.ini").string();
+        io.IniFilename = m_IniFilename.c_str();
         io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
         io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
         io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
