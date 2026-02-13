@@ -1,4 +1,4 @@
-#include "Vanguard/Platform/VulkanContext.h"
+#include "Vanguard/Platform/GraphicsContext.h"
 #include "Vanguard/Core/Log.h"
 #include <imgui.h>
 #include <GLFW/glfw3.h>
@@ -8,7 +8,7 @@
 
 namespace Vanguard::platform
 {
-    VulkanContext::VulkanContext(GLFWwindow* window)
+    GraphicsContext::GraphicsContext(GLFWwindow* window)
         : m_Window(window)
     {
         CreateInstance();
@@ -24,10 +24,10 @@ namespace Vanguard::platform
         CreateSyncObjects();
         CreateDescriptorPool();
 
-        VG_CORE_INFO("Vulkan Context initialized successfully");
+        VG_CORE_INFO("Graphics Context initialized successfully");
     }
 
-    VulkanContext::~VulkanContext()
+    GraphicsContext::~GraphicsContext()
     {
         vkDeviceWaitIdle(m_Device);
 
@@ -48,10 +48,10 @@ namespace Vanguard::platform
         vkDestroySurfaceKHR(m_Instance, m_Surface, nullptr);
         vkDestroyInstance(m_Instance, nullptr);
 
-        VG_CORE_INFO("Vulkan Context destroyed");
+        VG_CORE_INFO("Graphics Context destroyed");
     }
 
-    void VulkanContext::CreateInstance()
+    void GraphicsContext::CreateInstance()
     {
         VkApplicationInfo appInfo{};
         appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
@@ -59,7 +59,7 @@ namespace Vanguard::platform
         appInfo.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
         appInfo.pEngineName = "Vanguard";
         appInfo.engineVersion = VK_MAKE_VERSION(1, 0, 0);
-        appInfo.apiVersion = VK_API_VERSION_1_0;
+        appInfo.apiVersion = VK_API_VERSION_1_3;
 
         VkInstanceCreateInfo createInfo{};
         createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
@@ -68,9 +68,17 @@ namespace Vanguard::platform
         uint32_t glfwExtensionCount = 0;
         const char** glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
 
+        const char* validationLayers[] = { "VK_LAYER_KHRONOS_validation" };
+        
         createInfo.enabledExtensionCount = glfwExtensionCount;
         createInfo.ppEnabledExtensionNames = glfwExtensions;
+        
+    #ifdef NDEBUG
         createInfo.enabledLayerCount = 0;
+    #else
+        createInfo.enabledLayerCount = 1;
+        createInfo.ppEnabledLayerNames = validationLayers;
+    #endif
 
         if (vkCreateInstance(&createInfo, nullptr, &m_Instance) != VK_SUCCESS)
         {
@@ -79,7 +87,7 @@ namespace Vanguard::platform
         }
     }
 
-    void VulkanContext::CreateSurface()
+    void GraphicsContext::CreateSurface()
     {
         if (glfwCreateWindowSurface(m_Instance, m_Window, nullptr, &m_Surface) != VK_SUCCESS)
         {
@@ -88,7 +96,7 @@ namespace Vanguard::platform
         }
     }
 
-    void VulkanContext::PickPhysicalDevice()
+    void GraphicsContext::PickPhysicalDevice()
     {
         uint32_t deviceCount = 0;
         vkEnumeratePhysicalDevices(m_Instance, &deviceCount, nullptr);
@@ -122,14 +130,16 @@ namespace Vanguard::platform
         VG_CORE_INFO("Selected GPU: {}", properties.deviceName);
     }
 
-    void VulkanContext::CreateLogicalDevice()
+    void GraphicsContext::CreateLogicalDevice()
     {
         QueueFamilyIndices indices = FindQueueFamilies(m_PhysicalDevice);
+        m_GraphicsQueueFamily = indices.GraphicsFamily.value();
+        m_PresentQueueFamily = indices.PresentFamily.value();
 
         std::vector<VkDeviceQueueCreateInfo> queueCreateInfos;
         std::set<uint32_t> uniqueQueueFamilies = {
-            indices.GraphicsFamily.value(),
-            indices.PresentFamily.value()
+            m_GraphicsQueueFamily,
+            m_PresentQueueFamily
         };
 
         float queuePriority = 1.0f;
@@ -143,6 +153,17 @@ namespace Vanguard::platform
             queueCreateInfos.push_back(queueCreateInfo);
         }
 
+        VkPhysicalDeviceVulkan12Features vulkan12Features{};
+        vulkan12Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+        vulkan12Features.timelineSemaphore = VK_TRUE;
+
+        // Vulkan 1.3 Features (includes Sync2 and Dynamic Rendering)
+        VkPhysicalDeviceVulkan13Features vulkan13Features{};
+        vulkan13Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
+        vulkan13Features.synchronization2 = VK_TRUE;
+        vulkan13Features.dynamicRendering = VK_TRUE;
+        vulkan13Features.pNext = &vulkan12Features;
+
         VkPhysicalDeviceFeatures deviceFeatures{};
 
         VkDeviceCreateInfo createInfo{};
@@ -153,6 +174,8 @@ namespace Vanguard::platform
         createInfo.enabledExtensionCount = static_cast<uint32_t>(m_DeviceExtensions.size());
         createInfo.ppEnabledExtensionNames = m_DeviceExtensions.data();
         createInfo.enabledLayerCount = 0;
+        
+        createInfo.pNext = &vulkan13Features;
 
         if (vkCreateDevice(m_PhysicalDevice, &createInfo, nullptr, &m_Device) != VK_SUCCESS)
         {
@@ -164,7 +187,7 @@ namespace Vanguard::platform
         vkGetDeviceQueue(m_Device, indices.PresentFamily.value(), 0, &m_PresentQueue);
     }
 
-    void VulkanContext::CreateSwapChain()
+    void GraphicsContext::CreateSwapChain()
     {
         SwapChainSupportDetails swapChainSupport = QuerySwapChainSupport(m_PhysicalDevice);
 
@@ -224,7 +247,7 @@ namespace Vanguard::platform
         m_SwapChainExtent = extent;
     }
 
-    void VulkanContext::CreateImageViews()
+    void GraphicsContext::CreateImageViews()
     {
         m_SwapChainImageViews.resize(m_SwapChainImages.size());
 
@@ -253,7 +276,7 @@ namespace Vanguard::platform
         }
     }
 
-    void VulkanContext::CreateRenderPass()
+    void GraphicsContext::CreateRenderPass()
     {
         VkAttachmentDescription colorAttachment{};
         colorAttachment.format = m_SwapChainImageFormat;
@@ -298,7 +321,7 @@ namespace Vanguard::platform
         }
     }
 
-    void VulkanContext::CreateFramebuffers()
+    void GraphicsContext::CreateFramebuffers()
     {
         m_SwapChainFramebuffers.resize(m_SwapChainImageViews.size());
 
@@ -323,7 +346,7 @@ namespace Vanguard::platform
         }
     }
 
-    void VulkanContext::CreateCommandPool()
+    void GraphicsContext::CreateCommandPool()
     {
         QueueFamilyIndices queueFamilyIndices = FindQueueFamilies(m_PhysicalDevice);
 
@@ -339,7 +362,7 @@ namespace Vanguard::platform
         }
     }
 
-    void VulkanContext::CreateCommandBuffers()
+    void GraphicsContext::CreateCommandBuffers()
     {
         m_CommandBuffers.resize(MAX_FRAMES_IN_FLIGHT);
 
@@ -356,7 +379,7 @@ namespace Vanguard::platform
         }
     }
 
-    void VulkanContext::CreateSyncObjects()
+    void GraphicsContext::CreateSyncObjects()
     {
         m_ImageAvailableSemaphores.resize(MAX_FRAMES_IN_FLIGHT);
         m_RenderFinishedSemaphores.resize(MAX_FRAMES_IN_FLIGHT);
@@ -381,7 +404,7 @@ namespace Vanguard::platform
         }
     }
 
-    void VulkanContext::CreateDescriptorPool()
+    void GraphicsContext::CreateDescriptorPool()
     {
         VkDescriptorPoolSize poolSizes[] = {
             { VK_DESCRIPTOR_TYPE_SAMPLER, 1000 },
@@ -411,7 +434,7 @@ namespace Vanguard::platform
         }
     }
 
-    void VulkanContext::CleanupSwapChain()
+    void GraphicsContext::CleanupSwapChain()
     {
         for (auto framebuffer : m_SwapChainFramebuffers)
         {
@@ -426,7 +449,7 @@ namespace Vanguard::platform
         vkDestroySwapchainKHR(m_Device, m_SwapChain, nullptr);
     }
 
-    void VulkanContext::RecreateSwapChain()
+    void GraphicsContext::RecreateSwapChain()
     {
         int width = 0, height = 0;
         glfwGetFramebufferSize(m_Window, &width, &height);
@@ -445,12 +468,12 @@ namespace Vanguard::platform
         CreateFramebuffers();
     }
 
-    void VulkanContext::OnWindowResized()
+    void GraphicsContext::OnWindowResized()
     {
         m_FramebufferResized = true;
     }
 
-    void VulkanContext::BeginFrame()
+    void GraphicsContext::BeginFrame()
     {
         vkWaitForFences(m_Device, 1, &m_InFlightFences[m_CurrentFrame], VK_TRUE, UINT64_MAX);
 
@@ -496,7 +519,7 @@ namespace Vanguard::platform
         vkCmdBeginRenderPass(m_CommandBuffers[m_CurrentFrame], &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
     }
 
-    void VulkanContext::EndFrame()
+    void GraphicsContext::EndFrame()
     {
         vkCmdEndRenderPass(m_CommandBuffers[m_CurrentFrame]);
 
@@ -553,7 +576,7 @@ namespace Vanguard::platform
         m_CurrentFrame = (m_CurrentFrame + 1) % MAX_FRAMES_IN_FLIGHT;
     }
 
-    VulkanContext::QueueFamilyIndices VulkanContext::FindQueueFamilies(VkPhysicalDevice device)
+    GraphicsContext::QueueFamilyIndices GraphicsContext::FindQueueFamilies(VkPhysicalDevice device)
     {
         QueueFamilyIndices indices;
 
@@ -590,7 +613,7 @@ namespace Vanguard::platform
         return indices;
     }
 
-    VulkanContext::SwapChainSupportDetails VulkanContext::QuerySwapChainSupport(VkPhysicalDevice device)
+    GraphicsContext::SwapChainSupportDetails GraphicsContext::QuerySwapChainSupport(VkPhysicalDevice device)
     {
         SwapChainSupportDetails details;
 
@@ -617,7 +640,7 @@ namespace Vanguard::platform
         return details;
     }
 
-    VkSurfaceFormatKHR VulkanContext::ChooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& availableFormats)
+    VkSurfaceFormatKHR GraphicsContext::ChooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& availableFormats)
     {
         for (const auto& availableFormat : availableFormats)
         {
@@ -631,7 +654,7 @@ namespace Vanguard::platform
         return availableFormats[0];
     }
 
-    VkPresentModeKHR VulkanContext::ChooseSwapPresentMode(const std::vector<VkPresentModeKHR>& availablePresentModes)
+    VkPresentModeKHR GraphicsContext::ChooseSwapPresentMode(const std::vector<VkPresentModeKHR>& availablePresentModes)
     {
         for (const auto& availablePresentMode : availablePresentModes)
         {
@@ -644,7 +667,7 @@ namespace Vanguard::platform
         return VK_PRESENT_MODE_FIFO_KHR;
     }
 
-    VkExtent2D VulkanContext::ChooseSwapExtent(const VkSurfaceCapabilitiesKHR& capabilities)
+    VkExtent2D GraphicsContext::ChooseSwapExtent(const VkSurfaceCapabilitiesKHR& capabilities)
     {
         if (capabilities.currentExtent.width != UINT32_MAX)
         {
@@ -669,7 +692,7 @@ namespace Vanguard::platform
         }
     }
 
-    bool VulkanContext::IsDeviceSuitable(VkPhysicalDevice device)
+    bool GraphicsContext::IsDeviceSuitable(VkPhysicalDevice device)
     {
         QueueFamilyIndices indices = FindQueueFamilies(device);
 
@@ -685,7 +708,7 @@ namespace Vanguard::platform
         return indices.IsComplete() && extensionsSupported && swapChainAdequate;
     }
 
-    bool VulkanContext::CheckDeviceExtensionSupport(VkPhysicalDevice device)
+    bool GraphicsContext::CheckDeviceExtensionSupport(VkPhysicalDevice device)
     {
         uint32_t extensionCount;
         vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount, nullptr);

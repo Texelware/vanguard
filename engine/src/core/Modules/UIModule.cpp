@@ -1,7 +1,7 @@
 #include "Vanguard/Core/Modules/UIModule.h"
 #include "Vanguard/Core/SubsystemManager.h"
 #include "Vanguard/Core/Subsystems/UISubsystem.h"
-#include "Vanguard/Platform/VulkanContext.h" // Needed for UISubsystem destructor
+#include "Vanguard/Platform/GraphicsContext.h" // Needed for UISubsystem destructor
 #include "Vanguard/Core/ModuleManager.h"
 #include "Vanguard/Core/Log.h"
 
@@ -26,6 +26,3 @@ namespace Vanguard::core
     }
 
 } // namespace Vanguard::core
-
-// NOTE: UIModule is NOT auto-registered because it's only needed by the Editor,
-// not by game applications. The Editor manually registers it in EditorEngine::RegisterModules()

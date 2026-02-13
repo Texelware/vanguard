@@ -6,6 +6,7 @@
 #include "Vanguard/Core/Modules/CoreModule.h"
 #include "Vanguard/Core/Subsystems/WindowSubsystem.h"
 #include "Vanguard/Core/Subsystems/InputSubsystem.h"
+#include "Vanguard/Core/Subsystems/RenderingSubsystem.h"
 
 namespace Vanguard::core
 {
@@ -41,6 +42,7 @@ namespace Vanguard::core
         // Cache frequently accessed subsystem references for performance
         m_WindowSubsystem = m_SubsystemManager.GetSubsystem<WindowSubsystem>();
         m_InputSubsystem = m_SubsystemManager.GetSubsystem<InputSubsystem>();
+        m_RenderingSubsystem = m_SubsystemManager.GetSubsystem<RenderingSubsystem>();
 
         // Bind the engine's event handler to the window for event propagation
         if (m_WindowSubsystem)
@@ -81,8 +83,18 @@ namespace Vanguard::core
             // Custom game logic (override in derived class)
             OnUpdate(deltaTime);
 
+            if (m_RenderingSubsystem)
+            {
+                m_RenderingSubsystem->BeginFrame();
+            }
+
             // Tick all subsystems (UI rendering happens in UISubsystem::Tick)
             m_SubsystemManager.TickAll(deltaTime);
+
+            if (m_RenderingSubsystem)
+            {
+                m_RenderingSubsystem->EndFrame();
+            }
         }
 
         VG_CORE_INFO("=== Engine Loop Ended ===");
@@ -101,6 +113,7 @@ namespace Vanguard::core
         // Clear subsystem references
         m_WindowSubsystem = nullptr;
         m_InputSubsystem = nullptr;
+        m_RenderingSubsystem = nullptr;
 
         VG_CORE_INFO("=== Vanguard Engine Shutdown Complete ===");
     }

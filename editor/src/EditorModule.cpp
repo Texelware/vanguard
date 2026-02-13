@@ -6,6 +6,8 @@
 #include "Vanguard/Core/ModuleManager.h"
 #include "Vanguard/Core/Log.h"
 #include "Panels/AssetBrowserPanel.h"
+#include "Panels/ViewportPanel.h"
+#include "Vanguard/Core/Subsystems/RenderingSubsystem.h"
 
 namespace Vanguard::editor
 {
@@ -18,6 +20,7 @@ namespace Vanguard::editor
         auto* uiSubsystem = subsystemManager->GetSubsystem<core::UISubsystem>();
         auto* projectSubsystem = subsystemManager->GetSubsystem<core::ProjectSubsystem>();
         auto* windowSubsystem = subsystemManager->GetSubsystem<core::WindowSubsystem>();
+        auto* renderingSubsystem = subsystemManager->GetSubsystem<core::RenderingSubsystem>();
         
         if (uiSubsystem)
         {
@@ -25,11 +28,20 @@ namespace Vanguard::editor
             uiSubsystem->RegisterPanel(new MainMenuBarPanel(subsystemManager));
             
             // Register all editor UI panels with the UI subsystem
-            uiSubsystem->RegisterPanel(new EditorPanel());
             uiSubsystem->RegisterPanel(new SceneHierarchyPanel());
             uiSubsystem->RegisterPanel(new PropertiesPanel());
             uiSubsystem->RegisterPanel(new AssetBrowserPanel(subsystemManager));
             uiSubsystem->RegisterPanel(new ConsolePanel());
+            
+            // Register Viewport (must have RenderingSubsystem)
+            if (renderingSubsystem)
+            {
+                uiSubsystem->RegisterPanel(new ViewportPanel(renderingSubsystem));
+            }
+            else
+            {
+                VG_CORE_WARN("EditorModule: RenderingSubsystem not found! Viewport will not be available.");
+            }
             
             VG_CORE_INFO("EditorModule: Registered all editor panels");
         }

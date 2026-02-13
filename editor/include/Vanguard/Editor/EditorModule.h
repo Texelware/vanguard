@@ -373,25 +373,6 @@ namespace Vanguard::editor
     };
 
     /**
-     * @brief Main editor panel containing toolbar and status information.
-     * 
-     * Displays editor controls, playback buttons, and real-time performance
-     * metrics such as frame rate.
-     */
-    class EditorPanel : public core::UIPanel
-    {
-    public:
-        void OnRender() override
-        {
-            ImGui::Begin("Vanguard Editor");
-            ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
-            ImGui::End();
-        }
-
-        const char* GetPanelName() const override { return "EditorPanel"; }
-    };
-
-    /**
      * @brief Editor module responsible for editor UI initialization.
      * 
      * Manages the lifecycle of all editor panels and registers them with

@@ -9,11 +9,11 @@ struct GLFWwindow;
 namespace Vanguard::platform
 {
     /**
-     * @brief RAII wrapper for Vulkan initialization and management
+     * @brief RAII wrapper for Graphics (Vulkan) initialization and management
      * Manages Vulkan instance, device, swap chain, and all resources needed for rendering
      * Designed specifically to support ImGui rendering
      */
-    class VulkanContext
+    class GraphicsContext
     {
     public:
         struct QueueFamilyIndices
@@ -33,21 +33,23 @@ namespace Vanguard::platform
             std::vector<VkPresentModeKHR> PresentModes;
         };
 
-        VulkanContext(GLFWwindow* window);
-        ~VulkanContext();
+        GraphicsContext(GLFWwindow* window);
+        ~GraphicsContext();
 
         // Delete copy/move constructors and assignment operators
-        VulkanContext(const VulkanContext&) = delete;
-        VulkanContext& operator=(const VulkanContext&) = delete;
-        VulkanContext(VulkanContext&&) = delete;
-        VulkanContext& operator=(VulkanContext&&) = delete;
+        GraphicsContext(const GraphicsContext&) = delete;
+        GraphicsContext& operator=(const GraphicsContext&) = delete;
+        GraphicsContext(GraphicsContext&&) = delete;
+        GraphicsContext& operator=(GraphicsContext&&) = delete;
 
         // Accessors for ImGui initialization
         VkInstance GetInstance() const { return m_Instance; }
         VkPhysicalDevice GetPhysicalDevice() const { return m_PhysicalDevice; }
         VkDevice GetDevice() const { return m_Device; }
         VkQueue GetGraphicsQueue() const { return m_GraphicsQueue; }
+        uint32_t GetGraphicsQueueFamilyIndex() const { return m_GraphicsQueueFamily; }
         VkQueue GetPresentQueue() const { return m_PresentQueue; }
+        uint32_t GetPresentQueueFamilyIndex() const { return m_PresentQueueFamily; }
         VkRenderPass GetRenderPass() const { return m_RenderPass; }
         VkDescriptorPool GetDescriptorPool() const { return m_DescriptorPool; }
         VkSwapchainKHR GetSwapChain() const { return m_SwapChain; }
@@ -97,7 +99,9 @@ namespace Vanguard::platform
         VkDevice m_Device = VK_NULL_HANDLE;
 
         VkQueue m_GraphicsQueue = VK_NULL_HANDLE;
+        uint32_t m_GraphicsQueueFamily = 0;
         VkQueue m_PresentQueue = VK_NULL_HANDLE;
+        uint32_t m_PresentQueueFamily = 0;
 
         VkSwapchainKHR m_SwapChain = VK_NULL_HANDLE;
         std::vector<VkImage> m_SwapChainImages;
@@ -124,7 +128,8 @@ namespace Vanguard::platform
         bool m_FramebufferResized = false;
 
         const std::vector<const char*> m_DeviceExtensions = {
-            VK_KHR_SWAPCHAIN_EXTENSION_NAME
+            VK_KHR_SWAPCHAIN_EXTENSION_NAME,
+            VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME
         };
     };
 }

@@ -2,6 +2,7 @@
 #include "Vanguard/Core/SubsystemManager.h"
 #include "Vanguard/Core/Subsystems/WindowSubsystem.h"
 #include "Vanguard/Core/Subsystems/InputSubsystem.h"
+#include "Vanguard/Core/Subsystems/RenderingSubsystem.h"
 #include "Vanguard/Core/Subsystems/AssetRegistrySubsystem.h"
 #include "Vanguard/Core/ModuleManager.h"
 #include "Vanguard/Core/Log.h"
@@ -19,6 +20,7 @@ namespace Vanguard::core
         {
             subsystemManager->RegisterSubsystem<WindowSubsystem>();
             subsystemManager->RegisterSubsystem<InputSubsystem>();
+            subsystemManager->RegisterSubsystem<RenderingSubsystem>();
             
             // AssetRegistrySubsystem is core functionality needed in both editor and shipped games
             // In editor: Works with ProjectSubsystem for project content scanning
