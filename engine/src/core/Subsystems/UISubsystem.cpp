@@ -9,10 +9,10 @@
 
 // ImGui backend implementation - abstracted from public API
 #include <imgui.h>
-#include <backends/imgui_impl_glfw.h>
-#include <backends/imgui_impl_vulkan.h>
 #include <GLFW/glfw3.h>
 #include "Vanguard/Platform/GraphicsContext.h"
+#include "Vanguard/Core/UI/VulkanImGuiBackend.h"
+#include "Vanguard/Core/UI/DX12ImGuiBackend.h"
 
 // Icon font for UI icons
 #include <IconsFontAwesome6.h>
@@ -24,6 +24,8 @@ namespace Vanguard::core
     {
         return { DependsOn<WindowSubsystem>(), DependsOn<RenderingSubsystem>() };
     }
+
+    UISubsystem::UISubsystem() = default;
 
     UISubsystem::~UISubsystem() = default;
 
@@ -244,42 +246,19 @@ namespace Vanguard::core
         auto window = m_WindowSubsystem->GetWindow();
         GLFWwindow* glfwWindow = static_cast<GLFWwindow*>(window->GetNativeWindow());
 
-        // Initialize Vulkan context is now handled by RenderingSubsystem
-        // m_GraphicsContext = CreateScope<platform::GraphicsContext>(glfwWindow);
-
-        // Initialize ImGui for GLFW + Vulkan
-        ImGui_ImplGlfw_InitForVulkan(glfwWindow, true);
-
-        ImGui_ImplVulkan_InitInfo init_info = {};
-        init_info.ApiVersion = VK_API_VERSION_1_0;
-        init_info.Instance = m_GraphicsContext->GetInstance();
-        init_info.PhysicalDevice = m_GraphicsContext->GetPhysicalDevice();
-        init_info.Device = m_GraphicsContext->GetDevice();
-        init_info.QueueFamily = 0; // Graphics queue family
-        init_info.Queue = m_GraphicsContext->GetGraphicsQueue();
-        init_info.PipelineCache = VK_NULL_HANDLE;
-        init_info.DescriptorPool = m_GraphicsContext->GetDescriptorPool();
-        init_info.MinImageCount = m_GraphicsContext->GetMinImageCount();
-        init_info.ImageCount = m_GraphicsContext->GetImageCount();
-        init_info.Allocator = nullptr;
-        init_info.CheckVkResultFn = nullptr;
-
-        // Configure pipeline info for main viewport
-        init_info.PipelineInfoMain.RenderPass = m_GraphicsContext->GetRenderPass();
-        init_info.PipelineInfoMain.Subpass = 0;
-        init_info.PipelineInfoMain.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
-
-        ImGui_ImplVulkan_Init(&init_info);
+        // Select ImGui Backend (HARDCODED TO DX12 FOR TEST)
+        // In future: Switch based on EngineConfig
+        m_Backend = std::make_unique<DX12ImGuiBackend>();
+        m_Backend->Init(glfwWindow, m_GraphicsContext);
         
-        VG_CORE_INFO("UI System initialized (Backend: Dear ImGui + Vulkan)");
+        VG_CORE_INFO("UI System initialized (Backend: Dear ImGui + DX12)");
     }
 
     void UISubsystem::Shutdown()
     {
         VG_CORE_INFO("Shutting down UI System...");
         m_Panels.clear();
-        ImGui_ImplVulkan_Shutdown();
-        ImGui_ImplGlfw_Shutdown();
+        if (m_Backend) m_Backend->Shutdown();
         ImGui::DestroyContext();
         
         m_GraphicsContext = nullptr; // Reset pointer, do not delete
@@ -325,16 +304,28 @@ namespace Vanguard::core
         return nullptr;
     }
 
+    ImTextureID UISubsystem::RegisterTexture(nvrhi::TextureHandle texture)
+    {
+        if (m_Backend)
+        {
+            return m_Backend->RegisterTexture(texture);
+        }
+        return (ImTextureID)0;
+    }
+
     void UISubsystem::BeginUI()
     {
-        // Frame is now begun by RenderingSubsystem
-        ImGui_ImplVulkan_NewFrame();
-        ImGui_ImplGlfw_NewFrame();
-        ImGui::NewFrame();
+        if (m_Backend && m_Backend->IsInitialized())
+        {
+            m_Backend->NewFrame();
+            ImGui::NewFrame();
+        }
     }
 
     void UISubsystem::RenderPanels()
     {
+        if (!m_Backend || !m_Backend->IsInitialized()) return;
+
         // Enable docking over the main viewport for flexible panel layout
         ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport());
 
@@ -349,8 +340,10 @@ namespace Vanguard::core
 
     void UISubsystem::EndUI()
     {
+        if (!m_Backend || !m_Backend->IsInitialized()) return;
+
         ImGui::Render();
-        ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), m_GraphicsContext->GetCurrentCommandBuffer());
+        m_Backend->Render(ImGui::GetDrawData());
 
         if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
         {
@@ -358,5 +351,4 @@ namespace Vanguard::core
             ImGui::RenderPlatformWindowsDefault();
         }
     }
-
-} 
+}

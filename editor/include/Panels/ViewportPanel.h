@@ -11,7 +11,7 @@ namespace Vanguard::editor
     class ViewportPanel : public core::UIPanel
     {
     public:
-        ViewportPanel(core::RenderingSubsystem* renderingSubsystem);
+        ViewportPanel(core::RenderingSubsystem* renderingSubsystem, core::UISubsystem* uiSubsystem);
         virtual ~ViewportPanel();
 
         virtual void OnRender() override;
@@ -19,6 +19,7 @@ namespace Vanguard::editor
 
     private:
         core::RenderingSubsystem* m_RenderingSubsystem;
+        core::UISubsystem* m_UISubsystem;
         
         // Resources for rendering
         VkSampler m_ViewportSampler = VK_NULL_HANDLE;

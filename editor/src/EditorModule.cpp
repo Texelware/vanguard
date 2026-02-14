@@ -36,7 +36,7 @@ namespace Vanguard::editor
             // Register Viewport (must have RenderingSubsystem)
             if (renderingSubsystem)
             {
-                uiSubsystem->RegisterPanel(new ViewportPanel(renderingSubsystem));
+                uiSubsystem->RegisterPanel(new ViewportPanel(renderingSubsystem, uiSubsystem));
             }
             else
             {

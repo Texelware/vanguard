@@ -6,7 +6,10 @@ set(ENGINE_SOURCES
     src/Core/Renderer.cpp
     # Platform abstraction
     src/Platform/FileSystem.cpp
-    src/Platform/GraphicsContext.cpp
+    src/Platform/Vulkan/VulkanContext.cpp
+    
+    # UI Backend
+    src/Core/UI/VulkanImGuiBackend.cpp
     
     # Module system
     src/Core/ModuleManager.cpp
@@ -32,6 +35,8 @@ if (WIN32)
         src/Platform/Windows/WindowsWindow.cpp
         src/Platform/Windows/WindowsTime.cpp
         src/Platform/Windows/WindowsFileSystem.cpp
+        src/Platform/Windows/DX12Context.cpp
+        src/Core/UI/DX12ImGuiBackend.cpp
     )
 elseif (APPLE)
     list(APPEND ENGINE_SOURCES
@@ -73,7 +78,7 @@ add_subdirectory(${CMAKE_SOURCE_DIR}/third_party/glm ${CMAKE_BINARY_DIR}/third_p
 set(NVRHI_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 set(NVRHI_WITH_RTXMU OFF CACHE BOOL "" FORCE)
 set(NVRHI_WITH_DX11 OFF CACHE BOOL "" FORCE)
-set(NVRHI_WITH_DX12 OFF CACHE BOOL "" FORCE)
+set(NVRHI_WITH_DX12 ON CACHE BOOL "" FORCE)
 set(NVRHI_WITH_VULKAN ON CACHE BOOL "" FORCE)
 
 add_subdirectory(${CMAKE_SOURCE_DIR}/third_party/nvrhi ${CMAKE_BINARY_DIR}/third_party/nvrhi)
@@ -117,3 +122,17 @@ target_link_libraries(VanguardEngine
     PUBLIC glm
     PRIVATE nvrhi_vk
 )
+
+if (WIN32)
+    # ImGui DX12 Backend
+    target_sources(imgui PRIVATE 
+        ${CMAKE_SOURCE_DIR}/third_party/imgui/backends/imgui_impl_dx12.cpp
+    )
+    target_link_libraries(imgui PRIVATE d3d12 d3dcompiler dxgi)
+
+    # Engine DX12 Dependencies
+    target_link_libraries(VanguardEngine 
+        PRIVATE d3d12 d3dcompiler dxgi
+        PUBLIC nvrhi_d3d12
+    )
+endif()

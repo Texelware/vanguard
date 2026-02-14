@@ -7,11 +7,14 @@
 
 #include <typeindex>
 #include <string>
+#include <imgui.h>
+#include <nvrhi/nvrhi.h>
 
 namespace Vanguard::core
 {
     class WindowSubsystem;
     class RenderingSubsystem;
+    class ImGuiBackend;
 }
 
 namespace Vanguard::platform
@@ -31,7 +34,7 @@ namespace Vanguard::core
     class UISubsystem : public Subsystem
     {
     public:
-        UISubsystem() = default;
+        UISubsystem();
         ~UISubsystem() override; // Defined in .cpp due to GraphicsContext forward declaration
 
         // Subsystem Lifecycle
@@ -58,6 +61,15 @@ namespace Vanguard::core
          * @return Pointer to the panel, or nullptr if not found
          */
         UIPanel* GetPanel(const char* name);
+        
+        /**
+         * @brief Register an engine texture with the UI system for display in ImGui
+         */
+        ImTextureID RegisterTexture(void* textureHandle); // Using void* to avoid NVRHI dependency in header? No, we include nvrhi in simple way or just forward declare. Wait, nvrhi::TextureHandle is a Ref wrapper.
+
+        // It is better to use a dedicated handle type or just include nvrhi. UI Subsystem already includes Base.h which might not include nvrhi.
+        // Let's forward declare nvrhi types.
+        ImTextureID RegisterTexture(nvrhi::TextureHandle texture);
 
         /**
          * @brief Get all registered panels
@@ -71,6 +83,7 @@ namespace Vanguard::core
         
         // Use pointer instead of Scope, as RenderingSubsystem owns it
         platform::GraphicsContext* m_GraphicsContext = nullptr;
+        std::unique_ptr<ImGuiBackend> m_Backend;
 
         std::vector<Ref<UIPanel>> m_Panels;
         std::string m_IniFilename;
