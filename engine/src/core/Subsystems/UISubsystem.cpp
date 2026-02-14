@@ -1,5 +1,6 @@
 #include "Vanguard/Core/Subsystems/UISubsystem.h"
 #include "Vanguard/Core/Subsystems/WindowSubsystem.h"
+#include "Vanguard/Core/Subsystems/RenderingSubsystem.h"
 #include "Vanguard/Platform/Window.h"
 #include "Vanguard/Platform/FileSystem.h"
 #include "Vanguard/Core/Log.h"
@@ -8,10 +9,10 @@
 
 // ImGui backend implementation - abstracted from public API
 #include <imgui.h>
-#include <backends/imgui_impl_glfw.h>
-#include <backends/imgui_impl_vulkan.h>
 #include <GLFW/glfw3.h>
-#include "Vanguard/Platform/VulkanContext.h"
+#include "Vanguard/Platform/GraphicsContext.h"
+#include "Vanguard/Core/UI/VulkanImGuiBackend.h"
+#include "Vanguard/Core/UI/DX12ImGuiBackend.h"
 
 // Icon font for UI icons
 #include <IconsFontAwesome6.h>
@@ -21,8 +22,10 @@ namespace Vanguard::core
 
     std::vector<std::type_index> UISubsystem::GetDependencies() const
     {
-        return { DependsOn<WindowSubsystem>() };
+        return { DependsOn<WindowSubsystem>(), DependsOn<RenderingSubsystem>() };
     }
+
+    UISubsystem::UISubsystem() = default;
 
     UISubsystem::~UISubsystem() = default;
 
@@ -31,7 +34,15 @@ namespace Vanguard::core
         VG_CORE_INFO("Initializing UI System...");
 
         m_WindowSubsystem = GetDependency<WindowSubsystem>();
-        if (!m_WindowSubsystem) return;
+        m_RenderingSubsystem = GetDependency<RenderingSubsystem>();
+        if (!m_WindowSubsystem || !m_RenderingSubsystem) return;
+
+        m_GraphicsContext = m_RenderingSubsystem->GetGraphicsContext();
+        if(!m_GraphicsContext)
+        {
+             VG_CORE_ERROR("UISubsystem: Failed to get GraphicsContext from RenderingSubsystem!");
+             return;
+        }
 
         // Create and configure ImGui context with docking and viewport support
         IMGUI_CHECKVERSION();
@@ -235,51 +246,29 @@ namespace Vanguard::core
         auto window = m_WindowSubsystem->GetWindow();
         GLFWwindow* glfwWindow = static_cast<GLFWwindow*>(window->GetNativeWindow());
 
-        // Initialize Vulkan context
-        m_VulkanContext = CreateScope<platform::VulkanContext>(glfwWindow);
-
-        // Initialize ImGui for GLFW + Vulkan
-        ImGui_ImplGlfw_InitForVulkan(glfwWindow, true);
-
-        ImGui_ImplVulkan_InitInfo init_info = {};
-        init_info.ApiVersion = VK_API_VERSION_1_0;
-        init_info.Instance = m_VulkanContext->GetInstance();
-        init_info.PhysicalDevice = m_VulkanContext->GetPhysicalDevice();
-        init_info.Device = m_VulkanContext->GetDevice();
-        init_info.QueueFamily = 0; // Graphics queue family
-        init_info.Queue = m_VulkanContext->GetGraphicsQueue();
-        init_info.PipelineCache = VK_NULL_HANDLE;
-        init_info.DescriptorPool = m_VulkanContext->GetDescriptorPool();
-        init_info.MinImageCount = m_VulkanContext->GetMinImageCount();
-        init_info.ImageCount = m_VulkanContext->GetImageCount();
-        init_info.Allocator = nullptr;
-        init_info.CheckVkResultFn = nullptr;
-
-        // Configure pipeline info for main viewport
-        init_info.PipelineInfoMain.RenderPass = m_VulkanContext->GetRenderPass();
-        init_info.PipelineInfoMain.Subpass = 0;
-        init_info.PipelineInfoMain.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
-
-        ImGui_ImplVulkan_Init(&init_info);
+        // Select ImGui Backend (HARDCODED TO DX12 FOR TEST)
+        // In future: Switch based on EngineConfig
+        m_Backend = std::make_unique<DX12ImGuiBackend>();
+        m_Backend->Init(glfwWindow, m_GraphicsContext);
         
-        VG_CORE_INFO("UI System initialized (Backend: Dear ImGui + Vulkan)");
+        VG_CORE_INFO("UI System initialized (Backend: Dear ImGui + DX12)");
     }
 
     void UISubsystem::Shutdown()
     {
         VG_CORE_INFO("Shutting down UI System...");
         m_Panels.clear();
-        ImGui_ImplVulkan_Shutdown();
-        ImGui_ImplGlfw_Shutdown();
+        if (m_Backend) m_Backend->Shutdown();
         ImGui::DestroyContext();
-        m_VulkanContext.reset(); // Destroy Vulkan context last
+        
+        m_GraphicsContext = nullptr; // Reset pointer, do not delete
     }
 
     void UISubsystem::Tick(float DeltaTime)
     {
-        BeginFrame();
+        BeginUI();
         RenderPanels();
-        EndFrame();
+        EndUI();
     }
 
     void UISubsystem::RegisterPanel(UIPanel* panel)
@@ -315,16 +304,28 @@ namespace Vanguard::core
         return nullptr;
     }
 
-    void UISubsystem::BeginFrame()
+    ImTextureID UISubsystem::RegisterTexture(nvrhi::TextureHandle texture)
     {
-        m_VulkanContext->BeginFrame();
-        ImGui_ImplVulkan_NewFrame();
-        ImGui_ImplGlfw_NewFrame();
-        ImGui::NewFrame();
+        if (m_Backend)
+        {
+            return m_Backend->RegisterTexture(texture);
+        }
+        return (ImTextureID)0;
+    }
+
+    void UISubsystem::BeginUI()
+    {
+        if (m_Backend && m_Backend->IsInitialized())
+        {
+            m_Backend->NewFrame();
+            ImGui::NewFrame();
+        }
     }
 
     void UISubsystem::RenderPanels()
     {
+        if (!m_Backend || !m_Backend->IsInitialized()) return;
+
         // Enable docking over the main viewport for flexible panel layout
         ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport());
 
@@ -337,18 +338,17 @@ namespace Vanguard::core
         }
     }
 
-    void UISubsystem::EndFrame()
+    void UISubsystem::EndUI()
     {
+        if (!m_Backend || !m_Backend->IsInitialized()) return;
+
         ImGui::Render();
-        ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), m_VulkanContext->GetCurrentCommandBuffer());
+        m_Backend->Render(ImGui::GetDrawData());
 
         if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
         {
             ImGui::UpdatePlatformWindows();
             ImGui::RenderPlatformWindowsDefault();
         }
-
-        m_VulkanContext->EndFrame();
     }
-
-} 
+}

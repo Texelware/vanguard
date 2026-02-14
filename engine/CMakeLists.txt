@@ -3,9 +3,15 @@ set(ENGINE_SOURCES
     src/Core/Engine.cpp
     src/Core/Log.cpp
     src/Core/UIStyleSet.cpp
+    src/Core/Renderer.cpp
+    src/Core/StandardPipeline.cpp
+    src/Core/HDRenderPipeline.cpp
     # Platform abstraction
     src/Platform/FileSystem.cpp
-    src/Platform/VulkanContext.cpp
+    src/Platform/Vulkan/VulkanContext.cpp
+    
+    # UI Backend
+    src/Core/UI/VulkanImGuiBackend.cpp
     
     # Module system
     src/Core/ModuleManager.cpp
@@ -18,6 +24,7 @@ set(ENGINE_SOURCES
     src/Core/Subsystems/WindowSubsystem.cpp
     src/Core/Subsystems/InputSubsystem.cpp
     src/Core/Subsystems/UISubsystem.cpp
+    src/Core/Subsystems/RenderingSubsystem.cpp
     src/Core/Subsystems/ProjectSubsystem.cpp
     src/Core/Subsystems/AssetRegistrySubsystem.cpp
 )
@@ -30,6 +37,8 @@ if (WIN32)
         src/Platform/Windows/WindowsWindow.cpp
         src/Platform/Windows/WindowsTime.cpp
         src/Platform/Windows/WindowsFileSystem.cpp
+        src/Platform/Windows/DX12Context.cpp
+        src/Core/UI/DX12ImGuiBackend.cpp
     )
 elseif (APPLE)
     list(APPEND ENGINE_SOURCES
@@ -59,8 +68,23 @@ set(SPDLOG_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(SPDLOG_BUILD_BENCH OFF CACHE BOOL "" FORCE)
 set(SPDLOG_FMT_EXTERNAL OFF CACHE BOOL "" FORCE)
 
+
 add_subdirectory(${CMAKE_SOURCE_DIR}/third_party/glfw ${CMAKE_BINARY_DIR}/third_party/glfw)
 add_subdirectory(${CMAKE_SOURCE_DIR}/third_party/spdlog ${CMAKE_BINARY_DIR}/third_party/spdlog)
+
+# GLM Configuration
+set(GLM_TEST_ENABLE OFF CACHE BOOL "" FORCE)
+add_subdirectory(${CMAKE_SOURCE_DIR}/third_party/glm ${CMAKE_BINARY_DIR}/third_party/glm)
+
+# NVRHI Configuration
+set(NVRHI_BUILD_SHARED OFF CACHE BOOL "" FORCE)
+set(NVRHI_WITH_RTXMU OFF CACHE BOOL "" FORCE)
+set(NVRHI_WITH_DX11 OFF CACHE BOOL "" FORCE)
+set(NVRHI_WITH_DX12 ON CACHE BOOL "" FORCE)
+set(NVRHI_WITH_VULKAN ON CACHE BOOL "" FORCE)
+
+add_subdirectory(${CMAKE_SOURCE_DIR}/third_party/nvrhi ${CMAKE_BINARY_DIR}/third_party/nvrhi)
+
 
 # ImGui Configuration
 add_library(imgui 
@@ -93,7 +117,24 @@ target_include_directories(VanguardEngine
 
 target_link_libraries(VanguardEngine
     PRIVATE glfw
-    PRIVATE Vulkan::Vulkan
+    PUBLIC Vulkan::Vulkan
     PUBLIC spdlog
     PUBLIC imgui
+    PUBLIC nvrhi
+    PUBLIC glm
+    PRIVATE nvrhi_vk
 )
+
+if (WIN32)
+    # ImGui DX12 Backend
+    target_sources(imgui PRIVATE 
+        ${CMAKE_SOURCE_DIR}/third_party/imgui/backends/imgui_impl_dx12.cpp
+    )
+    target_link_libraries(imgui PRIVATE d3d12 d3dcompiler dxgi)
+
+    # Engine DX12 Dependencies
+    target_link_libraries(VanguardEngine 
+        PRIVATE d3d12 d3dcompiler dxgi
+        PUBLIC nvrhi_d3d12
+    )
+endif()

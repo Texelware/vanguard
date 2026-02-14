@@ -10,6 +10,7 @@ namespace Vanguard::core
     // Forward declarations
     class WindowSubsystem;
     class InputSubsystem;
+    class RenderingSubsystem;
 
     /**
      * @brief Main engine class - orchestrates all subsystems and game loop
@@ -93,6 +94,7 @@ namespace Vanguard::core
         // Core subsystem references (for convenience)
         WindowSubsystem* m_WindowSubsystem = nullptr;
         InputSubsystem* m_InputSubsystem = nullptr;
+        RenderingSubsystem* m_RenderingSubsystem = nullptr;
 
         bool m_Running = true;
         float m_LastFrameTime = 0.0f;

@@ -3,17 +3,16 @@
 #include <vulkan/vulkan.h>
 #include <vector>
 #include <optional>
+#include "Vanguard/Platform/GraphicsContext.h"
 
 struct GLFWwindow;
 
 namespace Vanguard::platform
 {
     /**
-     * @brief RAII wrapper for Vulkan initialization and management
-     * Manages Vulkan instance, device, swap chain, and all resources needed for rendering
-     * Designed specifically to support ImGui rendering
+     * @brief Vulkan implementation of the GraphicsContext interface.
      */
-    class VulkanContext
+    class VulkanContext : public GraphicsContext
     {
     public:
         struct QueueFamilyIndices
@@ -34,20 +33,23 @@ namespace Vanguard::platform
         };
 
         VulkanContext(GLFWwindow* window);
-        ~VulkanContext();
+        ~VulkanContext() override;
 
-        // Delete copy/move constructors and assignment operators
-        VulkanContext(const VulkanContext&) = delete;
-        VulkanContext& operator=(const VulkanContext&) = delete;
-        VulkanContext(VulkanContext&&) = delete;
-        VulkanContext& operator=(VulkanContext&&) = delete;
+        // GraphicsContext Interface Implementation
+        void BeginFrame() override;
+        void EndFrame() override;
+        void OnWindowResized() override;
+        void WaitForIdle() override;
+        nvrhi::IDevice* GetDevice() override { return m_NvrhiDevice; }
 
-        // Accessors for ImGui initialization
+        // Specific Vulkan getters (for ImGui backend, etc.)
         VkInstance GetInstance() const { return m_Instance; }
         VkPhysicalDevice GetPhysicalDevice() const { return m_PhysicalDevice; }
-        VkDevice GetDevice() const { return m_Device; }
+        VkDevice GetVulkanDevice() const { return m_Device; } // Renamed to avoid conflict with GetDevice() interface
         VkQueue GetGraphicsQueue() const { return m_GraphicsQueue; }
+        uint32_t GetGraphicsQueueFamilyIndex() const { return m_GraphicsQueueFamily; }
         VkQueue GetPresentQueue() const { return m_PresentQueue; }
+        uint32_t GetPresentQueueFamilyIndex() const { return m_PresentQueueFamily; }
         VkRenderPass GetRenderPass() const { return m_RenderPass; }
         VkDescriptorPool GetDescriptorPool() const { return m_DescriptorPool; }
         VkSwapchainKHR GetSwapChain() const { return m_SwapChain; }
@@ -55,16 +57,8 @@ namespace Vanguard::platform
         uint32_t GetImageCount() const { return static_cast<uint32_t>(m_SwapChainImages.size()); }
         VkFormat GetSwapChainImageFormat() const { return m_SwapChainImageFormat; }
         VkExtent2D GetSwapChainExtent() const { return m_SwapChainExtent; }
-        
-        // Frame management
-        void BeginFrame();
-        void EndFrame();
         VkCommandBuffer GetCurrentCommandBuffer() const { return m_CommandBuffers[m_CurrentFrame]; }
-        uint32_t GetCurrentImageIndex() const { return m_ImageIndex; }
-
-        // Window resize handling
-        void OnWindowResized();
-
+        
     private:
         void CreateInstance();
         void CreateSurface();
@@ -78,6 +72,9 @@ namespace Vanguard::platform
         void CreateCommandBuffers();
         void CreateSyncObjects();
         void CreateDescriptorPool();
+        // NVRHI Initialization
+        void CreateNvrhiDevice();
+
         void CleanupSwapChain();
         void RecreateSwapChain();
 
@@ -97,7 +94,9 @@ namespace Vanguard::platform
         VkDevice m_Device = VK_NULL_HANDLE;
 
         VkQueue m_GraphicsQueue = VK_NULL_HANDLE;
+        uint32_t m_GraphicsQueueFamily = 0;
         VkQueue m_PresentQueue = VK_NULL_HANDLE;
+        uint32_t m_PresentQueueFamily = 0;
 
         VkSwapchainKHR m_SwapChain = VK_NULL_HANDLE;
         std::vector<VkImage> m_SwapChainImages;
@@ -123,8 +122,12 @@ namespace Vanguard::platform
 
         bool m_FramebufferResized = false;
 
-        const std::vector<const char*> m_DeviceExtensions = {
-            VK_KHR_SWAPCHAIN_EXTENSION_NAME
+        // NVRHI Device (Owned by Context now)
+        nvrhi::DeviceHandle m_NvrhiDevice;
+
+        std::vector<const char*> m_DeviceExtensions = {
+            VK_KHR_SWAPCHAIN_EXTENSION_NAME,
+            VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME
         };
     };
 }

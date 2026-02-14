@@ -2,6 +2,7 @@ add_executable(VanguardEditor
     src/main.cpp
     src/EditorModule.cpp
     src/Panels/AssetBrowserPanel.cpp
+    src/Panels/ViewportPanel.cpp
 )
 
 target_link_libraries(VanguardEditor
@@ -18,5 +19,8 @@ add_custom_command(TARGET VanguardEditor POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_SOURCE_DIR}/assets"
         "$<TARGET_FILE_DIR:VanguardEditor>/assets"
-    COMMENT "Copying assets to output directory..."
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_SOURCE_DIR}/config"
+        "$<TARGET_FILE_DIR:VanguardEditor>/config"
+    COMMENT "Copying assets and configs to output directory..."
 )

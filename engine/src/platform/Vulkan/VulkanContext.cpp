@@ -1,5 +1,10 @@
-#include "Vanguard/Platform/VulkanContext.h"
+#define VULKAN_HPP_DISPATCH_LOADER_DYNAMIC 1
+#include <vulkan/vulkan.hpp>
+VULKAN_HPP_DEFAULT_DISPATCH_LOADER_DYNAMIC_STORAGE
+
+#include "Vanguard/Platform/Vulkan/VulkanContext.h"
 #include "Vanguard/Core/Log.h"
+#include <nvrhi/vulkan.h>
 #include <imgui.h>
 #include <GLFW/glfw3.h>
 #include <stdexcept>
@@ -23,13 +28,44 @@ namespace Vanguard::platform
         CreateCommandBuffers();
         CreateSyncObjects();
         CreateDescriptorPool();
+        
+        CreateNvrhiDevice();
 
-        VG_CORE_INFO("Vulkan Context initialized successfully");
+        VG_CORE_INFO("Graphics Context initialized successfully");
+    }
+
+    void VulkanContext::CreateNvrhiDevice()
+    {
+        nvrhi::vulkan::DeviceDesc deviceDesc;
+        deviceDesc.errorCB = nullptr; // Or a callback wrapper if needed
+        deviceDesc.instance = m_Instance;
+        deviceDesc.physicalDevice = m_PhysicalDevice;
+        deviceDesc.device = m_Device;
+        deviceDesc.graphicsQueue = m_GraphicsQueue;
+        deviceDesc.graphicsQueueIndex = m_GraphicsQueueFamily;
+        deviceDesc.transferQueue = m_GraphicsQueue;
+        deviceDesc.transferQueueIndex = m_GraphicsQueueFamily;
+        deviceDesc.computeQueue = m_GraphicsQueue;
+        deviceDesc.computeQueueIndex = m_GraphicsQueueFamily;
+        
+        deviceDesc.deviceExtensions = m_DeviceExtensions.data();
+        deviceDesc.numDeviceExtensions = m_DeviceExtensions.size();
+
+        m_NvrhiDevice = nvrhi::vulkan::createDevice(deviceDesc);
+
+        if (!m_NvrhiDevice)
+        {
+            VG_CORE_ERROR("Failed to create NVRHI device!");
+            throw std::runtime_error("Failed to create NVRHI device");
+        }
     }
 
     VulkanContext::~VulkanContext()
     {
         vkDeviceWaitIdle(m_Device);
+        
+        // Destroy NVRHI device explicitly before destroying Vulkan Device
+        m_NvrhiDevice = nullptr;
 
         for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
         {
@@ -48,7 +84,7 @@ namespace Vanguard::platform
         vkDestroySurfaceKHR(m_Instance, m_Surface, nullptr);
         vkDestroyInstance(m_Instance, nullptr);
 
-        VG_CORE_INFO("Vulkan Context destroyed");
+        VG_CORE_INFO("Graphics Context destroyed");
     }
 
     void VulkanContext::CreateInstance()
@@ -59,7 +95,7 @@ namespace Vanguard::platform
         appInfo.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
         appInfo.pEngineName = "Vanguard";
         appInfo.engineVersion = VK_MAKE_VERSION(1, 0, 0);
-        appInfo.apiVersion = VK_API_VERSION_1_0;
+        appInfo.apiVersion = VK_API_VERSION_1_3;
 
         VkInstanceCreateInfo createInfo{};
         createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
@@ -68,15 +104,26 @@ namespace Vanguard::platform
         uint32_t glfwExtensionCount = 0;
         const char** glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
 
+        const char* validationLayers[] = { "VK_LAYER_KHRONOS_validation" };
+        
         createInfo.enabledExtensionCount = glfwExtensionCount;
         createInfo.ppEnabledExtensionNames = glfwExtensions;
+        
+    #ifdef NDEBUG
         createInfo.enabledLayerCount = 0;
+    #else
+        createInfo.enabledLayerCount = 1;
+        createInfo.ppEnabledLayerNames = validationLayers;
+    #endif
 
         if (vkCreateInstance(&createInfo, nullptr, &m_Instance) != VK_SUCCESS)
         {
             VG_CORE_ERROR("Failed to create Vulkan instance");
             throw std::runtime_error("Failed to create Vulkan instance");
         }
+
+        // Initialize global dispatcher for NVRHI/vulkan.hpp
+        vk::detail::defaultDispatchLoaderDynamic.init(vk::Instance(m_Instance), vkGetInstanceProcAddr);
     }
 
     void VulkanContext::CreateSurface()
@@ -125,11 +172,13 @@ namespace Vanguard::platform
     void VulkanContext::CreateLogicalDevice()
     {
         QueueFamilyIndices indices = FindQueueFamilies(m_PhysicalDevice);
+        m_GraphicsQueueFamily = indices.GraphicsFamily.value();
+        m_PresentQueueFamily = indices.PresentFamily.value();
 
         std::vector<VkDeviceQueueCreateInfo> queueCreateInfos;
         std::set<uint32_t> uniqueQueueFamilies = {
-            indices.GraphicsFamily.value(),
-            indices.PresentFamily.value()
+            m_GraphicsQueueFamily,
+            m_PresentQueueFamily
         };
 
         float queuePriority = 1.0f;
@@ -143,6 +192,17 @@ namespace Vanguard::platform
             queueCreateInfos.push_back(queueCreateInfo);
         }
 
+        VkPhysicalDeviceVulkan12Features vulkan12Features{};
+        vulkan12Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+        vulkan12Features.timelineSemaphore = VK_TRUE;
+
+        // Vulkan 1.3 Features (includes Sync2 and Dynamic Rendering)
+        VkPhysicalDeviceVulkan13Features vulkan13Features{};
+        vulkan13Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
+        vulkan13Features.synchronization2 = VK_TRUE;
+        vulkan13Features.dynamicRendering = VK_TRUE;
+        vulkan13Features.pNext = &vulkan12Features;
+
         VkPhysicalDeviceFeatures deviceFeatures{};
 
         VkDeviceCreateInfo createInfo{};
@@ -153,12 +213,17 @@ namespace Vanguard::platform
         createInfo.enabledExtensionCount = static_cast<uint32_t>(m_DeviceExtensions.size());
         createInfo.ppEnabledExtensionNames = m_DeviceExtensions.data();
         createInfo.enabledLayerCount = 0;
+        
+        createInfo.pNext = &vulkan13Features;
 
         if (vkCreateDevice(m_PhysicalDevice, &createInfo, nullptr, &m_Device) != VK_SUCCESS)
         {
             VG_CORE_ERROR("Failed to create logical device");
             throw std::runtime_error("Failed to create logical device");
         }
+
+        // Initialize device dispatcher
+        vk::detail::defaultDispatchLoaderDynamic.init(vk::Device(m_Device));
 
         vkGetDeviceQueue(m_Device, indices.GraphicsFamily.value(), 0, &m_GraphicsQueue);
         vkGetDeviceQueue(m_Device, indices.PresentFamily.value(), 0, &m_PresentQueue);
@@ -448,6 +513,14 @@ namespace Vanguard::platform
     void VulkanContext::OnWindowResized()
     {
         m_FramebufferResized = true;
+    }
+
+    void VulkanContext::WaitForIdle()
+    {
+        if (m_Device)
+        {
+            vkDeviceWaitIdle(m_Device);
+        }
     }
 
     void VulkanContext::BeginFrame()
