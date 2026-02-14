@@ -1,0 +1,27 @@
+#pragma once
+#include "RenderPipeline.h"
+#include <nvrhi/nvrhi.h>
+
+namespace Vanguard::core {
+
+    class StandardPipeline : public RenderPipeline {
+    public:
+        void Initialize(nvrhi::IDevice* device, int width, int height) override;
+        void Resize(int width, int height) override;
+        void BeginFrame() override;
+        void EndFrame() override;
+        nvrhi::TextureHandle GetOutputTexture() const override { return m_ColorTexture; }
+
+    private:
+        void CreateResources();
+
+    private:
+        nvrhi::IDevice* m_Device = nullptr;
+        nvrhi::CommandListHandle m_CommandList;
+        nvrhi::TextureHandle m_ColorTexture;
+        nvrhi::FramebufferHandle m_Framebuffer;
+        int m_Width = 0;
+        int m_Height = 0;
+    };
+
+}

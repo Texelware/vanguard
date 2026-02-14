@@ -4,6 +4,8 @@ set(ENGINE_SOURCES
     src/Core/Log.cpp
     src/Core/UIStyleSet.cpp
     src/Core/Renderer.cpp
+    src/Core/StandardPipeline.cpp
+    src/Core/HDRenderPipeline.cpp
     # Platform abstraction
     src/Platform/FileSystem.cpp
     src/Platform/Vulkan/VulkanContext.cpp
