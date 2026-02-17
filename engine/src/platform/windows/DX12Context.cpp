@@ -279,9 +279,12 @@ namespace Vanguard::platform
     {
         this->WaitForIdle();
         
+        // Release all back buffer references
         for (int i = 0; i < BufferCount; ++i)
         {
             this->m_BackBuffers[i].Reset();
+            // Reset fence values for each frame since we're creating new buffers
+            this->m_FrameFenceValues[i] = 0;
         }
 
         int width, height;
@@ -290,8 +293,11 @@ namespace Vanguard::platform
         this->m_Height = height;
 
         this->m_SwapChain->ResizeBuffers(BufferCount, width, height, DXGI_FORMAT_R8G8B8A8_UNORM, 0);
-        this->m_CurrentBackBufferIndex = 0;
+        
+        // Get the actual current back buffer index from the swapchain
+        this->m_CurrentBackBufferIndex = this->m_SwapChain->GetCurrentBackBufferIndex();
 
+        // Recreate RTVs for the new back buffers
         this->CreateRTVs();
     }
 

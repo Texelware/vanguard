@@ -24,6 +24,8 @@ namespace Vanguard::core {
 
     void StandardPipeline::CreateResources()
     {
+        // Release old resources in proper order: framebuffer first, then textures
+        // Framebuffer holds references to textures, so it must be released first
         m_Framebuffer = nullptr;
         m_ColorTexture = nullptr;
 

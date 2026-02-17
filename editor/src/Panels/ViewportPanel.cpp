@@ -27,7 +27,7 @@ namespace Vanguard::editor
         
         if (m_RenderingSubsystem && m_RenderingSubsystem->GetRenderer())
         {
-            // Resize renderer if viewport size changed
+            
             if (viewportSize.x > 0 && viewportSize.y > 0)
             {
                 m_RenderingSubsystem->GetRenderer()->Resize((int)viewportSize.x, (int)viewportSize.y);
@@ -43,7 +43,7 @@ namespace Vanguard::editor
                 
                 if (textureID)
                 {
-                    // Display Image
+                    // Display Image - it will be stretched to fit the viewport
                     ImGui::Image(textureID, viewportSize);
                 }
             }
