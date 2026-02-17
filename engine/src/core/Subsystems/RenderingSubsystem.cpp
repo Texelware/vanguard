@@ -83,6 +83,9 @@ namespace Vanguard::core
             
             m_Renderer->Initialize(m_NvrhiDevice, width, height);
         }
+        
+        // Subscribe to window resize events
+        m_WindowSubsystem->OnWindowResized.AddRaw(this, &RenderingSubsystem::OnWindowResized);
     }
 
     void RenderingSubsystem::Shutdown()
@@ -112,6 +115,18 @@ namespace Vanguard::core
 
     void RenderingSubsystem::BeginFrame()
     {
+        // Process any pending resize from previous frame BEFORE starting new frame
+        // This ensures we use the correct, resized swapchain buffers
+        if (m_ResizePending)
+        {
+            ProcessPendingResize();
+        }
+        
+        // Mark that we're in a frame - don't resize during rendering!
+        m_InFrame = true;
+        
+        // ALWAYS call GraphicsContext->BeginFrame() to properly manage command lists
+        // This sets up the command list and cannot be skipped
         if (m_GraphicsContext)
         {
             m_GraphicsContext->BeginFrame();
@@ -120,14 +135,81 @@ namespace Vanguard::core
 
     void RenderingSubsystem::EndFrame()
     {
+        // ALWAYS call EndFrame to properly close the command list
+        // Even if we skipped BeginFrame, we need to ensure clean state
         if (m_GraphicsContext)
         {
             m_GraphicsContext->EndFrame();
         }
 
-        if (m_NvrhiDevice)
+        if (m_NvrhiDevice && !m_ResizePending)
         {
+            // Only run garbage collection if we did actual rendering
             m_NvrhiDevice->runGarbageCollection();
         }
+        
+        // Mark that we're no longer in a frame
+        m_InFrame = false;
+        
+        // NOW it's safe to process any pending resize
+        ProcessPendingResize();
+    }
+
+    void RenderingSubsystem::OnWindowResized(uint32_t width, uint32_t height)
+    {
+        VG_CORE_INFO("RenderingSubsystem: Window resize requested to {0}x{1}", width, height);
+        
+        // Skip if dimensions are invalid (minimized window)
+        if (width == 0 || height == 0)
+        {
+            return;
+        }
+        
+        // If we're currently rendering a frame, DEFER the resize
+        // Resizing mid-frame will delete render targets that are in use!
+        if (m_InFrame)
+        {
+            VG_CORE_WARN("Resize requested mid-frame - deferring until frame completes");
+            m_ResizePending = true;
+            m_PendingWidth = width;
+            m_PendingHeight = height;
+            return;
+        }
+        
+        // Safe to resize now (between frames)
+        VG_CORE_INFO("RenderingSubsystem: Executing resize to {0}x{1}", width, height);
+        
+        // CRITICAL: Wait for all GPU work to complete before resizing
+        if (m_NvrhiDevice)
+        {
+            m_NvrhiDevice->waitForIdle();
+        }
+        
+        // Update graphics context (resizes swapchain)
+        if (m_GraphicsContext)
+        {
+            m_GraphicsContext->OnWindowResized();
+        }
+        
+        // Update renderer (resizes render targets)
+        if (m_Renderer)
+        {
+            m_Renderer->Resize(width, height);
+        }
+    }
+    
+    void RenderingSubsystem::ProcessPendingResize()
+    {
+        if (!m_ResizePending)
+        {
+            return;
+        }
+        
+        VG_CORE_INFO("Processing deferred resize to {0}x{1}", m_PendingWidth, m_PendingHeight);
+        
+        m_ResizePending = false;
+        
+        // Now resize with the pending dimensions
+        OnWindowResized(m_PendingWidth, m_PendingHeight);
     }
 }
