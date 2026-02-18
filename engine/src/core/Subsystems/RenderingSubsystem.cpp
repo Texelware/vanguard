@@ -7,6 +7,11 @@
 #include "Vanguard/Platform/Windows/DX12Context.h"
 #include <GLFW/glfw3.h>
 
+#include "Vanguard/Core/Subsystems/AssetManagerSubsystem.h"
+#include "Vanguard/Core/Assets/ModelLoader.h"
+#include "Vanguard/Core/Assets/TextureLoader.h"
+#include "Vanguard/Core/Assets/ShaderLoader.h"
+
 namespace Vanguard::core
 {
     class NvrhiMessageCallback : public nvrhi::IMessageCallback
@@ -41,7 +46,7 @@ namespace Vanguard::core
 
     std::vector<std::type_index> RenderingSubsystem::GetDependencies() const
     {
-        return { DependsOn<WindowSubsystem>() };
+        return { DependsOn<WindowSubsystem>(), DependsOn<AssetManagerSubsystem>() };
     }
 
     void RenderingSubsystem::Initialize()
@@ -86,6 +91,15 @@ namespace Vanguard::core
         
         // Subscribe to window resize events
         m_WindowSubsystem->OnWindowResized.AddRaw(this, &RenderingSubsystem::OnWindowResized);
+
+        // Register Asset Loaders
+        auto assetManager = GetDependency<AssetManagerSubsystem>();
+        if (assetManager && m_NvrhiDevice)
+        {
+            assetManager->RegisterLoader(EAssetType::Mesh, std::make_shared<ModelLoader>(m_NvrhiDevice));
+            assetManager->RegisterLoader(EAssetType::Texture, std::make_shared<TextureLoader>(m_NvrhiDevice));
+            assetManager->RegisterLoader(EAssetType::Shader, std::make_shared<ShaderLoader>(m_NvrhiDevice));
+        }
     }
 
     void RenderingSubsystem::Shutdown()
