@@ -3,6 +3,7 @@
 #include "Vanguard/Core/Subsystem.h"
 #include "Vanguard/Core/Delegate.h"
 #include "Vanguard/Core/Subsystems/ProjectSubsystem.h"
+#include "Vanguard/Core/Asset.h"
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -14,58 +15,9 @@
 
 namespace Vanguard::core
 {
-    // ===== Asset Type Enumeration =====
-    /**
-     * @brief Primary asset type categories
-     * 
-     * Defines the major asset types recognized by the engine.
-     * Used for filtering, categorization, and specialized handling.
-     */
-    enum class EAssetType : uint8_t
-    {
-        Unknown = 0,
-        
-        // Visual Assets
-        Texture,        // 2D textures (PNG, JPG, TGA, DDS, etc.)
-        Material,       // Material definitions
-        Mesh,           // 3D geometry (FBX, OBJ, GLTF, etc.)
-        
-        // Audio Assets
-        Audio,          // Sound files (WAV, OGG, MP3, etc.)
-        
-        // Animation & Physics
-        Animation,      // Animation clips
-        Skeleton,       // Skeletal hierarchies
-        
-        // Scripting & Logic
-        Blueprint,      // Visual scripting assets
-        Script,         // Code/script files
-        
-        // Levels & Scenes
-        Level,          // Level/Map files
-        Prefab,         // Prefabricated object templates
-        
-        // UI & Data
-        UIWidget,       // UI widget definitions
-        DataTable,      // Data-driven tables (CSV, JSON)
-        
-        // Shaders
-        Shader,         // Shader source/compiled
-        ShaderGraph,    // Visual shader graphs
-        
-        // Effects
-        ParticleSystem, // Particle effect definitions
-        
-        // Configuration
-        Config,         // Configuration files
-        
-        Count           // Number of asset types (for iteration)
-    };
 
-    /**
-     * @brief Convert asset type to human-readable string
-     */
-    const char* AssetTypeToString(EAssetType type);
+#include "Vanguard/Core/Subsystems/ProjectSubsystem.h"
+
 
     /**
      * @brief Get asset type from file extension

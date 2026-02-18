@@ -12,7 +12,7 @@ set(ENGINE_SOURCES
     
     # UI Backend
     src/Core/UI/VulkanImGuiBackend.cpp
-    
+
     # Module system
     src/Core/ModuleManager.cpp
     src/Core/Modules/CoreModule.cpp
@@ -27,8 +27,14 @@ set(ENGINE_SOURCES
     src/Core/Subsystems/RenderingSubsystem.cpp
     src/Core/Subsystems/ProjectSubsystem.cpp
     src/Core/Subsystems/AssetRegistrySubsystem.cpp
+    src/Core/Subsystems/AssetManagerSubsystem.cpp
+    src/Core/Assets/Model.cpp
+    src/Core/Assets/ModelLoader.cpp
+    src/Core/Assets/Texture.cpp
+    src/Core/Assets/TextureLoader.cpp
+    src/Core/Assets/Shader.cpp
+    src/Core/Assets/ShaderLoader.cpp
 )
-
 
 
 # Platform-specific implementations
@@ -85,6 +91,43 @@ set(NVRHI_WITH_VULKAN ON CACHE BOOL "" FORCE)
 
 add_subdirectory(${CMAKE_SOURCE_DIR}/third_party/nvrhi ${CMAKE_BINARY_DIR}/third_party/nvrhi)
 
+# Assimp Configuration
+set(ASSIMP_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_ASSIMP_TOOLS OFF CACHE BOOL "" FORCE)
+set(ASSIMP_INSTALL_PDB OFF CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_ZLIB ON CACHE BOOL "" FORCE)
+add_subdirectory(${CMAKE_SOURCE_DIR}/third_party/assimp ${CMAKE_BINARY_DIR}/third_party/assimp)
+
+# DXC Configuration (Pre-built Binaries)
+set(DXC_ROOT "${CMAKE_SOURCE_DIR}/third_party/dxc_bin")
+
+if(WIN32)
+    set(DXC_PLATFORM "windows")
+    set(DXC_LIB_NAME "dxcompiler.lib")
+    set(DXC_DLL_NAME "dxcompiler.dll")
+    set(DXC_DXIL_NAME "dxil.dll")
+    
+    # Simple architecture detection
+    if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+        set(DXC_ARCH "x64")
+    else()
+        set(DXC_ARCH "x86")
+    endif()
+
+    # Path construction
+    set(DXC_INCLUDE_DIR "${DXC_ROOT}/include")
+    set(DXC_LIB_DIR "${DXC_ROOT}/lib/${DXC_ARCH}-${DXC_PLATFORM}")
+    set(DXC_BIN_DIR "${DXC_ROOT}/bin/${DXC_ARCH}-${DXC_PLATFORM}")
+    
+    # Create Imported Target
+    add_library(dxcompiler SHARED IMPORTED)
+    set_target_properties(dxcompiler PROPERTIES
+        INTERFACE_INCLUDE_DIRECTORIES "${DXC_INCLUDE_DIR}"
+        IMPORTED_IMPLIB "${DXC_LIB_DIR}/${DXC_LIB_NAME}"
+        IMPORTED_LOCATION "${DXC_BIN_DIR}/${DXC_DLL_NAME}"
+    )
+endif()
+
 
 # ImGui Configuration
 add_library(imgui 
@@ -113,6 +156,7 @@ add_library(VanguardEngine ${ENGINE_SOURCES})
 
 target_include_directories(VanguardEngine
     PUBLIC include
+    PRIVATE ${CMAKE_SOURCE_DIR}/third_party/stb_image
 )
 
 target_link_libraries(VanguardEngine
@@ -123,7 +167,14 @@ target_link_libraries(VanguardEngine
     PUBLIC nvrhi
     PUBLIC glm
     PRIVATE nvrhi_vk
+    PRIVATE assimp::assimp
 )
+
+if (MSVC)
+    target_compile_options(VanguardEngine PRIVATE /utf-8)
+    target_compile_options(imgui PRIVATE /utf-8)
+endif()
+
 
 if (WIN32)
     # ImGui DX12 Backend
@@ -136,5 +187,17 @@ if (WIN32)
     target_link_libraries(VanguardEngine 
         PRIVATE d3d12 d3dcompiler dxgi
         PUBLIC nvrhi_d3d12
+        PRIVATE dxcompiler
+    )
+    
+    # Copy DXC DLLs
+    add_custom_command(TARGET VanguardEngine POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${DXC_BIN_DIR}/${DXC_DLL_NAME}"
+        $<TARGET_FILE_DIR:VanguardEngine>
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${DXC_BIN_DIR}/${DXC_DXIL_NAME}"
+        $<TARGET_FILE_DIR:VanguardEngine>
+        COMMENT "Copying DXC binaries to output directory"
     )
 endif()
