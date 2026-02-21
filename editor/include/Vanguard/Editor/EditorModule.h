@@ -141,7 +141,6 @@ namespace Vanguard::editor
                     RenderPanelMenuItem("Properties", "Properties");
                     RenderPanelMenuItem("Asset Browser", "AssetBrowser");
                     RenderPanelMenuItem("Console", "Console");
-                    RenderPanelMenuItem("Editor Panel", "EditorPanel");
                     
                     ImGui::Separator();
                     
@@ -316,24 +315,7 @@ namespace Vanguard::editor
         char m_NewProjectLocation[512] = "";
     };
 
-    /**
-     * @brief Scene hierarchy panel for displaying and managing the scene graph.
-     * 
-     * This panel provides a tree view of all objects in the current scene,
-     * allowing users to select, organize, and manage scene entities.
-     */
-    class SceneHierarchyPanel : public core::UIPanel
-    {
-    public:
-        void OnRender() override
-        {
-            ImGui::Begin("Scene Hierarchy");
-            ImGui::End();
-        }
-
-        const char* GetPanelName() const override { return "SceneHierarchy"; }
-    };
-
+    
     /**
      * @brief Properties inspector panel for editing selected object attributes.
      * 
@@ -352,7 +334,6 @@ namespace Vanguard::editor
         const char* GetPanelName() const override { return "Properties"; }
     };
 
-    // AssetBrowserPanel is now implemented in Panels/AssetBrowserPanel.h
 
     /**
      * @brief Console panel for displaying engine and application logs.

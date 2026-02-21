@@ -1,5 +1,6 @@
 #include "Vanguard/Core/Assets/ModelLoader.h"
 #include "Vanguard/Core/Log.h"
+#include "Vanguard/Core/Assets/Material.h"
 
 namespace Vanguard::core
 {
@@ -27,6 +28,7 @@ namespace Vanguard::core
 
         auto model = std::make_shared<Model>();
 
+        ProcessMaterials(scene, model);
         ProcessNode(scene->mRootNode, scene, model);
 
         return model;
@@ -102,6 +104,51 @@ namespace Vanguard::core
             }
         }
 
-        return std::make_shared<Mesh>(m_Device, vertices, indices);
+        auto vMesh = std::make_shared<Mesh>(m_Device, vertices, indices);
+        vMesh->SetMaterialIndex(mesh->mMaterialIndex);
+        return vMesh;
+    }
+
+    void ModelLoader::ProcessMaterials(const aiScene* scene, std::shared_ptr<Model> model)
+    {
+        for (unsigned int i = 0; i < scene->mNumMaterials; i++)
+        {
+            aiMaterial* material = scene->mMaterials[i];
+            auto vMaterial = std::make_shared<Material>(material->GetName().C_Str());
+
+            // --- Read Colors ---
+            aiColor3D color(0.0f, 0.0f, 0.0f);
+            float value = 0.0f;
+
+            if (material->Get(AI_MATKEY_COLOR_DIFFUSE, color) == AI_SUCCESS)
+            {
+                vMaterial->SetVector3("AlbedoColor", { color.r, color.g, color.b });
+            }
+
+            if (material->Get(AI_MATKEY_ROUGHNESS_FACTOR, value) == AI_SUCCESS)
+            {
+                vMaterial->SetFloat("Roughness", value);
+            }
+
+            if (material->Get(AI_MATKEY_METALLIC_FACTOR, value) == AI_SUCCESS)
+            {
+                vMaterial->SetFloat("Metallic", value);
+            }
+
+            if (material->Get(AI_MATKEY_SHININESS, value) == AI_SUCCESS)
+            {
+                // Convert Shininess to Roughness approximation if explicit roughness missing
+                if (!vMaterial->HasFloat("Roughness"))
+                {
+                    float roughness = 1.0f - (glm::sqrt(value) / 10.0f);
+                    vMaterial->SetFloat("Roughness", glm::clamp(roughness, 0.0f, 1.0f));
+                }
+            }
+            
+            // Note: Texture loading would happen here, but we need the AssetManager to do it properly.
+            // For now, we just create the material container.
+
+            model->AddMaterial(vMaterial);
+        }
     }
 }

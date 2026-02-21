@@ -2,6 +2,7 @@ set(ENGINE_SOURCES
     # Core engine
     src/Core/Engine.cpp
     src/Core/Log.cpp
+    src/Core/UUID.cpp
     src/Core/UIStyleSet.cpp
     src/Core/Renderer.cpp
     src/Core/StandardPipeline.cpp
@@ -28,12 +29,16 @@ set(ENGINE_SOURCES
     src/Core/Subsystems/ProjectSubsystem.cpp
     src/Core/Subsystems/AssetRegistrySubsystem.cpp
     src/Core/Subsystems/AssetManagerSubsystem.cpp
+    src/Core/Subsystems/WorldSubsystem.cpp
+    src/Core/Scene.cpp
+    src/Core/SceneSerializer.cpp
     src/Core/Assets/Model.cpp
     src/Core/Assets/ModelLoader.cpp
     src/Core/Assets/Texture.cpp
     src/Core/Assets/TextureLoader.cpp
     src/Core/Assets/Shader.cpp
     src/Core/Assets/ShaderLoader.cpp
+    src/Core/Assets/Material.cpp
 )
 
 
@@ -157,6 +162,8 @@ add_library(VanguardEngine ${ENGINE_SOURCES})
 target_include_directories(VanguardEngine
     PUBLIC include
     PRIVATE ${CMAKE_SOURCE_DIR}/third_party/stb_image
+    PRIVATE ${CMAKE_SOURCE_DIR}/third_party/json/include
+    PUBLIC ${CMAKE_SOURCE_DIR}/third_party/entt/src
 )
 
 target_link_libraries(VanguardEngine

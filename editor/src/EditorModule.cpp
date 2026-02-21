@@ -7,7 +7,9 @@
 #include "Vanguard/Core/Log.h"
 #include "Panels/AssetBrowserPanel.h"
 #include "Panels/ViewportPanel.h"
+#include "Panels/SceneHierarchyPanel.h"
 #include "Vanguard/Core/Subsystems/RenderingSubsystem.h"
+#include "Vanguard/Core/Subsystems/WorldSubsystem.h"
 
 namespace Vanguard::editor
 {
@@ -21,6 +23,7 @@ namespace Vanguard::editor
         auto* projectSubsystem = subsystemManager->GetSubsystem<core::ProjectSubsystem>();
         auto* windowSubsystem = subsystemManager->GetSubsystem<core::WindowSubsystem>();
         auto* renderingSubsystem = subsystemManager->GetSubsystem<core::RenderingSubsystem>();
+        auto* worldSubsystem = subsystemManager->GetSubsystem<core::WorldSubsystem>();
         
         if (uiSubsystem)
         {
@@ -28,7 +31,7 @@ namespace Vanguard::editor
             uiSubsystem->RegisterPanel(new MainMenuBarPanel(subsystemManager));
             
             // Register all editor UI panels with the UI subsystem
-            uiSubsystem->RegisterPanel(new SceneHierarchyPanel());
+            uiSubsystem->RegisterPanel(new SceneHierarchyPanel(worldSubsystem ? worldSubsystem->GetActiveScene() : nullptr));
             uiSubsystem->RegisterPanel(new PropertiesPanel());
             uiSubsystem->RegisterPanel(new AssetBrowserPanel(subsystemManager));
             uiSubsystem->RegisterPanel(new ConsolePanel());

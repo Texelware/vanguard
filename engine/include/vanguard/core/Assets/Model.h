@@ -25,11 +25,17 @@ namespace Vanguard::core
         nvrhi::BufferHandle GetIndexBuffer() const { return m_IndexBuffer; }
         uint32_t GetIndexCount() const { return m_IndexCount; }
 
+        void SetMaterialIndex(uint32_t index) { m_MaterialIndex = index; }
+        uint32_t GetMaterialIndex() const { return m_MaterialIndex; }
+
     private:
         nvrhi::BufferHandle m_VertexBuffer;
         nvrhi::BufferHandle m_IndexBuffer;
         uint32_t m_IndexCount = 0;
+        uint32_t m_MaterialIndex = 0;
     };
+
+    class Material; 
 
     class Model : public Asset
     {
@@ -39,8 +45,12 @@ namespace Vanguard::core
 
         void AddMesh(std::shared_ptr<Mesh> mesh);
         const std::vector<std::shared_ptr<Mesh>>& GetMeshes() const { return m_Meshes; }
+        
+        void AddMaterial(std::shared_ptr<Material> material);
+        const std::vector<std::shared_ptr<Material>>& GetMaterials() const { return m_Materials; }
 
     private:
         std::vector<std::shared_ptr<Mesh>> m_Meshes;
+        std::vector<std::shared_ptr<Material>> m_Materials;
     };
 }

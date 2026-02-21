@@ -3,6 +3,7 @@ add_executable(VanguardEditor
     src/EditorModule.cpp
     src/Panels/AssetBrowserPanel.cpp
     src/Panels/ViewportPanel.cpp
+    src/Panels/SceneHierarchyPanel.cpp
 )
 
 target_link_libraries(VanguardEditor

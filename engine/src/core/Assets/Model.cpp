@@ -1,5 +1,6 @@
 #include "Vanguard/Core/Assets/Model.h"
 #include "Vanguard/Core/Log.h"
+#include "Vanguard/Core/Assets/Material.h"
 
 namespace Vanguard::core
 {
@@ -51,5 +52,10 @@ namespace Vanguard::core
     void Model::AddMesh(std::shared_ptr<Mesh> mesh)
     {
         m_Meshes.push_back(mesh);
+    }
+
+    void Model::AddMaterial(std::shared_ptr<Material> material)
+    {
+        m_Materials.push_back(material);
     }
 }

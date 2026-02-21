@@ -4,6 +4,8 @@
 #include "Vanguard/Core/Subsystems/InputSubsystem.h"
 #include "Vanguard/Core/Subsystems/RenderingSubsystem.h"
 #include "Vanguard/Core/Subsystems/AssetRegistrySubsystem.h"
+#include "Vanguard/Core/Subsystems/AssetManagerSubsystem.h"
+#include "Vanguard/Core/Subsystems/WorldSubsystem.h"
 #include "Vanguard/Core/ModuleManager.h"
 #include "Vanguard/Core/Log.h"
 
@@ -26,6 +28,8 @@ namespace Vanguard::core
             // In editor: Works with ProjectSubsystem for project content scanning
             // In shipped games: Uses fallback content directory for runtime asset management
             subsystemManager->RegisterSubsystem<AssetRegistrySubsystem>();
+            subsystemManager->RegisterSubsystem<AssetManagerSubsystem>();
+            subsystemManager->RegisterSubsystem<WorldSubsystem>();
             
             VG_CORE_INFO("CoreModule: Registered core subsystems");
         }

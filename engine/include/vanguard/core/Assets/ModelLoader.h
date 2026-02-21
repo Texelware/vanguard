@@ -21,6 +21,7 @@ namespace Vanguard::core
     private:
         void ProcessNode(aiNode* node, const aiScene* scene, std::shared_ptr<Model> model);
         std::shared_ptr<Mesh> ProcessMesh(aiMesh* mesh, const aiScene* scene);
+        void ProcessMaterials(const aiScene* scene, std::shared_ptr<Model> model);
 
         nvrhi::IDevice* m_Device;
     };
