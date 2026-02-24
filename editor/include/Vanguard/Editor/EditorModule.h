@@ -7,6 +7,8 @@
 #include "Vanguard/Core/Subsystems/UISubsystem.h"
 #include "Vanguard/Core/SubsystemManager.h"
 #include "Vanguard/Core/Log.h"
+#include "Vanguard/Core/Subsystems/WorldSubsystem.h"
+#include "Vanguard/Core/SceneSerializer.h"
 #include <imgui.h>
 #include <cstring>
 
@@ -68,16 +70,39 @@ namespace Vanguard::editor
                 
                 ImGui::Separator();
                 
-                // Only show when project is loaded
                 auto* projectSubsystem = m_SubsystemManager->GetSubsystem<core::ProjectSubsystem>();
                 bool hasProject = projectSubsystem && projectSubsystem->HasProjectLoaded();
+
+                if (ImGui::MenuItem("New Scene", "Ctrl+N", false, hasProject))
+                {
+                    NewScene();
+                }
+
+                if (ImGui::MenuItem("Open Scene...", "Ctrl+O", false, hasProject))
+                {
+                    OpenSceneDialog();
+                }
+
+                if (ImGui::MenuItem("Save Scene", "Ctrl+S", false, hasProject))
+                {
+                    SaveScene();
+                }
+
+                if (ImGui::MenuItem("Save Scene As...", "Ctrl+Shift+S", false, hasProject))
+                {
+                    SaveSceneAsDialog();
+                }
                 
+                ImGui::Separator();
+                
+                // Only show when project is loaded
                 if (ImGui::MenuItem("Close Project", nullptr, false, hasProject))
                 {
                     if (projectSubsystem)
                     {
                         projectSubsystem->CloseProject();
                     }
+                    m_CurrentScenePath.clear();
                 }
                 
                 ImGui::Separator();
@@ -280,9 +305,120 @@ namespace Vanguard::editor
                 {
                     projectSubsystem->OpenProject(szFile);
                 }
+                m_CurrentScenePath.clear();
             }
 #else
             VG_CORE_WARN("File dialogs not implemented for this platform");
+#endif
+        }
+
+        void NewScene()
+        {
+            auto* worldSubsystem = m_SubsystemManager->GetSubsystem<core::WorldSubsystem>();
+            if (worldSubsystem)
+            {
+                // Just recreate a new scene, set it active
+                auto newScene = std::make_shared<core::Scene>();
+                worldSubsystem->SetActiveScene(newScene);
+                m_CurrentScenePath.clear();
+                VG_CORE_INFO("Created new empty scene");
+            }
+        }
+
+        void OpenSceneDialog()
+        {
+#ifdef _WIN32
+            OPENFILENAMEA ofn;
+            char szFile[MAX_PATH] = "";
+            
+            ZeroMemory(&ofn, sizeof(ofn));
+            ofn.lStructSize = sizeof(ofn);
+            ofn.hwndOwner = NULL;
+            ofn.lpstrFile = szFile;
+            ofn.nMaxFile = sizeof(szFile);
+            ofn.lpstrFilter = "Vanguard Scene\0*.vscene\0All Files\0*.*\0";
+            ofn.nFilterIndex = 1;
+            ofn.lpstrFileTitle = NULL;
+            ofn.nMaxFileTitle = 0;
+            ofn.lpstrTitle = "Open Vanguard Scene";
+            ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
+            
+            auto* projectSubsystem = m_SubsystemManager->GetSubsystem<core::ProjectSubsystem>();
+            if (projectSubsystem && projectSubsystem->HasProjectLoaded())
+            {
+                ofn.lpstrInitialDir = projectSubsystem->GetContentDirectory().string().c_str();
+            }
+
+            if (GetOpenFileNameA(&ofn))
+            {
+                auto* worldSubsystem = m_SubsystemManager->GetSubsystem<core::WorldSubsystem>();
+                if (worldSubsystem)
+                {
+                    auto newScene = std::make_shared<core::Scene>();
+                    core::SceneSerializer serializer(newScene, m_SubsystemManager);
+                    if (serializer.Deserialize(szFile))
+                    {
+                        worldSubsystem->SetActiveScene(newScene);
+                        m_CurrentScenePath = szFile;
+                        VG_CORE_INFO("Successfully loaded scene: {}", szFile);
+                    }
+                    else
+                    {
+                        VG_CORE_ERROR("Failed to load scene: {}", szFile);
+                    }
+                }
+            }
+#endif
+        }
+
+        void SaveScene()
+        {
+            if (m_CurrentScenePath.empty())
+            {
+                SaveSceneAsDialog();
+            }
+            else
+            {
+                auto* worldSubsystem = m_SubsystemManager->GetSubsystem<core::WorldSubsystem>();
+                if (worldSubsystem && worldSubsystem->GetActiveScene())
+                {
+                    core::SceneSerializer serializer(worldSubsystem->GetActiveScene(), m_SubsystemManager);
+                    serializer.Serialize(m_CurrentScenePath);
+                    VG_CORE_INFO("Saved scene to: {}", m_CurrentScenePath);
+                }
+            }
+        }
+
+        void SaveSceneAsDialog()
+        {
+#ifdef _WIN32
+            OPENFILENAMEA ofn;
+            char szFile[MAX_PATH] = "";
+            
+            ZeroMemory(&ofn, sizeof(ofn));
+            ofn.lStructSize = sizeof(ofn);
+            ofn.hwndOwner = NULL;
+            ofn.lpstrFile = szFile;
+            ofn.nMaxFile = sizeof(szFile);
+            ofn.lpstrFilter = "Vanguard Scene\0*.vscene\0All Files\0*.*\0";
+            ofn.nFilterIndex = 1;
+            ofn.lpstrFileTitle = NULL;
+            ofn.nMaxFileTitle = 0;
+            ofn.lpstrDefExt = "vscene";
+            ofn.lpstrTitle = "Save Vanguard Scene As";
+            ofn.Flags = OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR;
+            
+            auto* projectSubsystem = m_SubsystemManager->GetSubsystem<core::ProjectSubsystem>();
+            if (projectSubsystem && projectSubsystem->HasProjectLoaded())
+            {
+                ofn.lpstrInitialDir = projectSubsystem->GetContentDirectory().string().c_str();
+            }
+
+            if (GetSaveFileNameA(&ofn))
+            {
+                m_CurrentScenePath = szFile;
+                SaveScene();
+            }
 #endif
         }
 
@@ -313,26 +449,11 @@ namespace Vanguard::editor
         bool m_ShowNewProjectDialog = false;
         char m_NewProjectName[256] = "";
         char m_NewProjectLocation[512] = "";
+        std::string m_CurrentScenePath;
     };
 
     
-    /**
-     * @brief Properties inspector panel for editing selected object attributes.
-     * 
-     * Displays and allows modification of properties for the currently selected
-     * entity, including transform, components, and custom attributes.
-     */
-    class PropertiesPanel : public core::UIPanel
-    {
-    public:
-        void OnRender() override
-        {
-            ImGui::Begin("Properties");
-            ImGui::End();
-        }
 
-        const char* GetPanelName() const override { return "Properties"; }
-    };
 
 
     /**

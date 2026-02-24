@@ -266,8 +266,17 @@ namespace Vanguard::core
 
     void UISubsystem::Tick(float DeltaTime)
     {
+        // Only record ImGui commands (BeginUI + RenderPanels)
+        // Do NOT call EndUI here — that must happen after 3D rendering
+        // so the scene texture is fully rendered when ImGui samples it.
         BeginUI();
         RenderPanels();
+    }
+
+    void UISubsystem::SubmitUI()
+    {
+        // Called from Engine::Run AFTER RenderingSubsystem::EndFrame
+        // At this point the scene texture is fully rendered and safe to sample
         EndUI();
     }
 

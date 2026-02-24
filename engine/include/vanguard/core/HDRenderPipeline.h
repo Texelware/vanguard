@@ -7,10 +7,13 @@ namespace Vanguard::core {
     class HDRenderPipeline : public RenderPipeline {
     public:
         void Initialize(nvrhi::IDevice* device, int width, int height) override;
+        void LoadShaders(class AssetManagerSubsystem* assetManager) override;
         void Resize(int width, int height) override;
         void BeginFrame() override;
         void EndFrame() override;
         nvrhi::TextureHandle GetOutputTexture() const override { return m_OutputTexture; }
+        
+        void Render(const std::vector<DrawCommand>& drawQueue) override;
 
     private: 
         void CreateResources();

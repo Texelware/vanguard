@@ -2,6 +2,7 @@
 #include "Vanguard/Core/Entity.h"
 #include "Vanguard/Core/Components.h"
 #include "Vanguard/Core/Log.h"
+#include "Vanguard/Core/Systems/RenderSystem.h"
 
 namespace Vanguard::core
 {
@@ -94,8 +95,15 @@ namespace Vanguard::core
         return children;
     }
 
-    void Scene::OnUpdate(float ts)
+    void Scene::OnUpdate(float ts, RenderingSubsystem* renderer)
     {
-        // System updates will go here
+        // --- TODO: PHYSICS SYSTEM (Pre-Render) ---
+        // --- TODO: SCRIPTING SYSTEM ---
+        
+        // --- RENDER SYSTEM (Submit Phase) ---
+        if (renderer)
+        {
+            RenderSystem::SubmitScene(m_Registry, renderer);
+        }
     }
 }

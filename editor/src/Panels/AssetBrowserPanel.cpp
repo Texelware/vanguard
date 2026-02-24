@@ -447,7 +447,7 @@ namespace Vanguard::editor
         const char* filterNames[] = {
             ICON_FA_LAYER_GROUP " All Types",
             ICON_FA_IMAGE " Textures",
-            ICON_FA_CUBE " Meshes",
+            ICON_FA_CUBE " Static Meshes",
             ICON_FA_VOLUME_HIGH " Audio",
             ICON_FA_PALETTE " Materials",
             ICON_FA_MAP " Levels"
@@ -459,7 +459,7 @@ namespace Vanguard::editor
             const core::EAssetType filterTypes[] = {
                 core::EAssetType::Unknown,  // All
                 core::EAssetType::Texture,
-                core::EAssetType::Mesh,
+                core::EAssetType::StaticMesh,
                 core::EAssetType::Audio,
                 core::EAssetType::Material,
                 core::EAssetType::Level
@@ -916,7 +916,7 @@ namespace Vanguard::editor
         switch (type)
         {
             case core::EAssetType::Texture:        return ICON_FA_IMAGE;
-            case core::EAssetType::Mesh:           return ICON_FA_CUBE;
+            case core::EAssetType::StaticMesh:     return ICON_FA_CUBE;
             case core::EAssetType::Audio:          return ICON_FA_VOLUME_HIGH;
             case core::EAssetType::Material:       return ICON_FA_PALETTE;
             case core::EAssetType::Level:          return ICON_FA_MAP;
@@ -936,7 +936,7 @@ namespace Vanguard::editor
         switch (type)
         {
             case core::EAssetType::Texture:        return ImVec4(0.4f, 0.6f, 0.9f, 0.4f);  // Blue
-            case core::EAssetType::Mesh:           return ImVec4(0.9f, 0.5f, 0.3f, 0.4f);  // Orange
+            case core::EAssetType::StaticMesh:     return ImVec4(0.9f, 0.5f, 0.3f, 0.4f);  // Orange
             case core::EAssetType::Audio:          return ImVec4(0.3f, 0.9f, 0.5f, 0.4f);  // Green
             case core::EAssetType::Material:       return ImVec4(0.9f, 0.4f, 0.7f, 0.4f);  // Pink
             case core::EAssetType::Level:          return ImVec4(0.7f, 0.3f, 0.9f, 0.4f);  // Purple

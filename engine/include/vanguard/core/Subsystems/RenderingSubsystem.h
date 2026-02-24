@@ -3,6 +3,7 @@
 #include "Vanguard/Core/Base.h"
 #include "Vanguard/Core/Subsystem.h"
 #include "Vanguard/Platform/GraphicsContext.h"
+#include "Vanguard/Core/Rendering/DrawCommand.h"
 #include <nvrhi/nvrhi.h> 
 
 namespace Vanguard::core
@@ -20,11 +21,23 @@ namespace Vanguard::core
         virtual std::vector<std::type_index> GetDependencies() const override;
 
         virtual void Initialize() override;
+        virtual void PostInitialize(SubsystemManager* subsystemManager) override;
         virtual void Shutdown() override;
         virtual void Tick(float DeltaTime) override;
         
         void BeginFrame();
+        // Flush + execute 3D rendering. SceneColor is ready after this.
         void EndFrame();
+        // Close the DX12 command list and present to screen.
+        // Call AFTER SubmitUI() so ImGui is included in the frame.
+        void Present();
+        
+        // Rendering queues
+        void SubmitMesh(const DrawCommand& cmd);
+        void Flush();
+
+        // Request a viewport/pipeline resize (safe mid-frame — deferred to next frame)
+        void RequestViewportResize(int width, int height);
 
         virtual const char* GetSubsystemName() const override { return "RenderingSubsystem"; }
 
@@ -44,11 +57,18 @@ namespace Vanguard::core
         std::unique_ptr<NvrhiMessageCallback> m_MessageCallback;
         std::unique_ptr<Renderer> m_Renderer;
         
+        std::vector<DrawCommand> m_DrawQueue;
+        
         // Deferred resize to prevent mid-frame resizing
         bool m_ResizePending = false;
         bool m_InFrame = false;
         uint32_t m_PendingWidth = 0;
         uint32_t m_PendingHeight = 0;
+
+        // Viewport-only deferred resize (no swapchain involved)
+        bool m_ViewportResizePending = false;
+        int  m_PendingViewportWidth  = 0;
+        int  m_PendingViewportHeight = 0;
         
     };
 }

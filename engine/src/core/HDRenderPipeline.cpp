@@ -22,6 +22,13 @@ namespace Vanguard::core {
         VG_CORE_INFO("HDRenderPipeline initialized with resolution: {}x{}", width, height);
     }
 
+    void HDRenderPipeline::LoadShaders(class AssetManagerSubsystem* assetManager)
+    {
+        // TODO: HD pipeline shader loading
+        VG_CORE_INFO("HDRenderPipeline::LoadShaders: not yet implemented.");
+    }
+
+
     void HDRenderPipeline::CreateResources()
     {
         m_Framebuffer = nullptr;
@@ -102,6 +109,27 @@ namespace Vanguard::core {
         
         // Execute the command list immediately
         m_Device->executeCommandList(m_CommandList);
+    }
+
+    void HDRenderPipeline::Render(const std::vector<DrawCommand>& drawQueue)
+    {
+        if (!m_CommandList || !m_Framebuffer || drawQueue.empty()) return;
+
+        for (const auto& cmd : drawQueue)
+        {
+            if (!cmd.Mesh) continue;
+
+            auto vertexBuffer = cmd.Mesh->GetVertexBuffer();
+            auto indexBuffer = cmd.Mesh->GetIndexBuffer();
+
+            if (!vertexBuffer || !indexBuffer) continue;
+
+            // TODO: HD rendering pipeline logic
+            // 1. Bind HDR Graphics Pipeline
+            // 2. Bind Vertex/Index buffers
+            // 3. Bind Material textures/constants
+            // 4. DrawIndexed
+        }
     }
 
 }

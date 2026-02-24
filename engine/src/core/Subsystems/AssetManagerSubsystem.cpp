@@ -1,5 +1,9 @@
 #include "Vanguard/Core/Subsystems/AssetManagerSubsystem.h"
 #include "Vanguard/Core/Log.h"
+#include "Vanguard/Core/Subsystems/RenderingSubsystem.h"
+#include "Vanguard/Core/Assets/StaticMeshLoader.h"
+#include "Vanguard/Core/Assets/TextureLoader.h"
+#include "Vanguard/Core/Assets/ShaderLoader.h"
 #include <filesystem>
 
 namespace Vanguard::core
@@ -7,15 +11,19 @@ namespace Vanguard::core
     AssetManagerSubsystem::AssetManagerSubsystem() = default;
     AssetManagerSubsystem::~AssetManagerSubsystem() = default;
 
+    std::vector<std::type_index> AssetManagerSubsystem::GetDependencies() const
+    {
+        return { DependsOn<RenderingSubsystem>() };
+    }
+
     void AssetManagerSubsystem::Initialize()
     {
         VG_CORE_INFO("Initializing AssetManagerSubsystem...");
         
-        // Define common asset type mappings
-        m_ExtensionMap[".obj"] = EAssetType::Mesh;
-        m_ExtensionMap[".fbx"] = EAssetType::Mesh;
-        m_ExtensionMap[".gltf"] = EAssetType::Mesh;
-        m_ExtensionMap[".glb"] = EAssetType::Mesh;
+        m_ExtensionMap[".obj"] = EAssetType::StaticMesh;
+        m_ExtensionMap[".fbx"] = EAssetType::StaticMesh;
+        m_ExtensionMap[".gltf"] = EAssetType::StaticMesh;
+        m_ExtensionMap[".glb"] = EAssetType::StaticMesh;
         m_ExtensionMap[".png"] = EAssetType::Texture;
         m_ExtensionMap[".jpg"] = EAssetType::Texture;
         m_ExtensionMap[".tga"] = EAssetType::Texture;
@@ -28,6 +36,16 @@ namespace Vanguard::core
         m_ExtensionMap[".hs"] = EAssetType::Shader;
         m_ExtensionMap[".ds"] = EAssetType::Shader;
         m_ExtensionMap[".lua"] = EAssetType::Script;
+
+        auto* renderingSubsystem = GetDependency<RenderingSubsystem>();
+        nvrhi::IDevice* m_NvrhiDevice = renderingSubsystem->GetDevice();
+
+        if (m_NvrhiDevice)
+        {
+            RegisterLoader(EAssetType::StaticMesh, std::make_shared<StaticMeshLoader>(m_NvrhiDevice));
+            RegisterLoader(EAssetType::Texture, std::make_shared<TextureLoader>(m_NvrhiDevice));
+            RegisterLoader(EAssetType::Shader, std::make_shared<ShaderLoader>(m_NvrhiDevice));
+        }
 
         VG_CORE_INFO("AssetManagerSubsystem: Configured default extensions.");
     }
@@ -71,7 +89,7 @@ namespace Vanguard::core
 
         std::string ext = fsPath.extension().string();
         EAssetType type = GetAssetTypeFromExtension(ext);
-
+        
         auto loaderIt = m_Loaders.find(type);
         if (loaderIt != m_Loaders.end())
         {
@@ -80,6 +98,10 @@ namespace Vanguard::core
             
             if (loadedAsset)
             {
+                // Inject the asset metadata so the serializer knows where this asset came from
+                loadedAsset->m_Path = path;
+                loadedAsset->m_Type = type;
+
                 m_LoadedAssets[path] = loadedAsset;
                 return loadedAsset;
             }

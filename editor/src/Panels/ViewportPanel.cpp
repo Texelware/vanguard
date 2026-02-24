@@ -30,7 +30,8 @@ namespace Vanguard::editor
             
             if (viewportSize.x > 0 && viewportSize.y > 0)
             {
-                m_RenderingSubsystem->GetRenderer()->Resize((int)viewportSize.x, (int)viewportSize.y);
+                // Deferred: safe to call mid-frame, resize happens at start of NEXT frame
+                m_RenderingSubsystem->RequestViewportResize((int)viewportSize.x, (int)viewportSize.y);
             }
 
             // Get the texture from the renderer

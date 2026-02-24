@@ -23,10 +23,11 @@ namespace Vanguard::editor
 
     private:
         void DrawEntityNode(core::Entity entity);
-        void DrawComponents(core::Entity entity);
 
     private:
         Ref<core::Scene> m_Context;
         core::Entity m_SelectionContext;
+        core::Entity m_RenamingEntity;
+        char m_RenameBuffer[256] = { 0 };
     };
 }

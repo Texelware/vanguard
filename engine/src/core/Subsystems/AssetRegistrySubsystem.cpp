@@ -17,7 +17,7 @@ namespace Vanguard::core
             case EAssetType::Unknown:        return "Unknown";
             case EAssetType::Texture:        return "Texture";
             case EAssetType::Material:       return "Material";
-            case EAssetType::Mesh:           return "Mesh";
+            case EAssetType::StaticMesh:     return "StaticMesh";
             case EAssetType::Audio:          return "Audio";
             case EAssetType::Animation:      return "Animation";
             case EAssetType::Skeleton:       return "Skeleton";
@@ -60,7 +60,7 @@ namespace Vanguard::core
             ext == "dae" || ext == "3ds" || ext == "blend" || ext == "ply" ||
             ext == "stl" || ext == "abc")
         {
-            return EAssetType::Mesh;
+            return EAssetType::StaticMesh;
         }
 
         // Audio formats
@@ -101,7 +101,7 @@ namespace Vanguard::core
         {
             return EAssetType::Material;
         }
-        if (ext == "vlevel" || ext == "level" || ext == "map")
+        if (ext == "vscene" || ext == "scene")
         {
             return EAssetType::Level;
         }

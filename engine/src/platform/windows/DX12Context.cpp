@@ -182,10 +182,34 @@ namespace Vanguard::platform
         }
     }
 
+    // Simple NVRHI message callback that routes to VG_CORE_ERROR/WARN
+    class NvrhiLogger : public nvrhi::IMessageCallback
+    {
+    public:
+        void message(nvrhi::MessageSeverity severity, const char* messageText) override
+        {
+            switch (severity)
+            {
+                case nvrhi::MessageSeverity::Fatal:
+                case nvrhi::MessageSeverity::Error:
+                    VG_CORE_ERROR("[NVRHI] {}", messageText);
+                    break;
+                case nvrhi::MessageSeverity::Warning:
+                    VG_CORE_WARN("[NVRHI] {}", messageText);
+                    break;
+                default:
+                    VG_CORE_INFO("[NVRHI] {}", messageText);
+                    break;
+            }
+        }
+    };
+
+    static NvrhiLogger s_NvrhiLogger;
+
     void DX12Context::CreateNvrhiDevice()
     {
         nvrhi::d3d12::DeviceDesc deviceDesc;
-        deviceDesc.errorCB = nullptr;
+        deviceDesc.errorCB = &s_NvrhiLogger;   // ← now surfaces all NVRHI errors
         deviceDesc.pDevice = m_Device.Get();
         deviceDesc.pGraphicsCommandQueue = m_GraphicsQueue.Get();
         
@@ -197,6 +221,7 @@ namespace Vanguard::platform
             throw std::runtime_error("Failed to create NVRHI DX12 Device");
         }
     }
+
 
     void DX12Context::BeginFrame()
     {

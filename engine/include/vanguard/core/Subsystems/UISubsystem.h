@@ -40,10 +40,19 @@ namespace Vanguard::core
         // Subsystem Lifecycle
         void Initialize() override;
         void Shutdown() override;
+        // Tick only runs BeginUI + RenderPanels (records ImGui commands)
+        // SubmitUI() must be called AFTER 3D rendering to flush ImGui to GPU
         void Tick(float DeltaTime) override;
         int32_t GetTickPriority() const override { return 900; } // Render UI last
         const char* GetSubsystemName() const override { return "UISubsystem"; }
         std::vector<std::type_index> GetDependencies() const override;
+
+        /**
+         * @brief Submit ImGui draw data to the GPU.
+         * MUST be called AFTER RenderingSubsystem::EndFrame so the scene
+         * texture is fully rendered before ImGui samples it.
+         */
+        void SubmitUI();
 
         /**
          * @brief Register a generic UI panel

@@ -29,6 +29,14 @@ namespace Vanguard::core
         m_Pipeline->Initialize(m_Device, m_Width, m_Height);
     }
 
+    void Renderer::LoadShaders(class AssetManagerSubsystem* assetManager)
+    {
+        if (m_Pipeline)
+        {
+            m_Pipeline->LoadShaders(assetManager);
+        }
+    }
+
     void Renderer::Resize(int width, int height)
     {
         m_Width = width;
@@ -53,6 +61,14 @@ namespace Vanguard::core
         if (m_Pipeline)
         {
             m_Pipeline->EndFrame();
+        }
+    }
+
+    void Renderer::Render(const std::vector<DrawCommand>& drawQueue)
+    {
+        if (m_Pipeline)
+        {
+            m_Pipeline->Render(drawQueue);
         }
     }
 

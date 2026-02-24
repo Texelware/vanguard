@@ -32,8 +32,8 @@ set(ENGINE_SOURCES
     src/Core/Subsystems/WorldSubsystem.cpp
     src/Core/Scene.cpp
     src/Core/SceneSerializer.cpp
-    src/Core/Assets/Model.cpp
-    src/Core/Assets/ModelLoader.cpp
+    src/Core/Assets/StaticMesh.cpp
+    src/Core/Assets/StaticMeshLoader.cpp
     src/Core/Assets/Texture.cpp
     src/Core/Assets/TextureLoader.cpp
     src/Core/Assets/Shader.cpp

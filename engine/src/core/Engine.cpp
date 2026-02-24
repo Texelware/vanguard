@@ -7,6 +7,7 @@
 #include "Vanguard/Core/Subsystems/WindowSubsystem.h"
 #include "Vanguard/Core/Subsystems/InputSubsystem.h"
 #include "Vanguard/Core/Subsystems/RenderingSubsystem.h"
+#include "Vanguard/Core/Subsystems/UISubsystem.h"
 
 namespace Vanguard::core
 {
@@ -40,9 +41,10 @@ namespace Vanguard::core
         m_SubsystemManager.InitializeAll();
 
         // Cache frequently accessed subsystem references for performance
-        m_WindowSubsystem = m_SubsystemManager.GetSubsystem<WindowSubsystem>();
-        m_InputSubsystem = m_SubsystemManager.GetSubsystem<InputSubsystem>();
+        m_WindowSubsystem    = m_SubsystemManager.GetSubsystem<WindowSubsystem>();
+        m_InputSubsystem     = m_SubsystemManager.GetSubsystem<InputSubsystem>();
         m_RenderingSubsystem = m_SubsystemManager.GetSubsystem<RenderingSubsystem>();
+        m_UISubsystem        = m_SubsystemManager.GetSubsystem<UISubsystem>();
 
         // Bind the engine's event handler to the window for event propagation
         if (m_WindowSubsystem)
@@ -93,7 +95,22 @@ namespace Vanguard::core
 
             if (m_RenderingSubsystem)
             {
+                // Flush 3D rendering + execute NVRHI command list.
+                // SceneColor is fully rendered after this.
                 m_RenderingSubsystem->EndFrame();
+            }
+
+            // Submit ImGui AFTER 3D rendering — the DX12 command list is still
+            // open, so ImGui can sample the now-complete SceneColor texture.
+            if (m_UISubsystem)
+            {
+                m_UISubsystem->SubmitUI();
+            }
+
+            if (m_RenderingSubsystem)
+            {
+                // Close the DX12 command list and present to screen.
+                m_RenderingSubsystem->Present();
             }
         }
 

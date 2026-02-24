@@ -8,7 +8,8 @@
 #include <GLFW/glfw3.h>
 
 #include "Vanguard/Core/Subsystems/AssetManagerSubsystem.h"
-#include "Vanguard/Core/Assets/ModelLoader.h"
+#include "Vanguard/Core/SubsystemManager.h"
+#include "Vanguard/Core/Assets/StaticMeshLoader.h"
 #include "Vanguard/Core/Assets/TextureLoader.h"
 #include "Vanguard/Core/Assets/ShaderLoader.h"
 
@@ -46,7 +47,7 @@ namespace Vanguard::core
 
     std::vector<std::type_index> RenderingSubsystem::GetDependencies() const
     {
-        return { DependsOn<WindowSubsystem>(), DependsOn<AssetManagerSubsystem>() };
+        return { DependsOn<WindowSubsystem>() };
     }
 
     void RenderingSubsystem::Initialize()
@@ -92,13 +93,24 @@ namespace Vanguard::core
         // Subscribe to window resize events
         m_WindowSubsystem->OnWindowResized.AddRaw(this, &RenderingSubsystem::OnWindowResized);
 
-        // Register Asset Loaders
-        auto assetManager = GetDependency<AssetManagerSubsystem>();
-        if (assetManager && m_NvrhiDevice)
+        // Asset Loaders are now registered inside AssetManagerSubsystem where they belong!
+    }
+
+    void RenderingSubsystem::PostInitialize(SubsystemManager* subsystemManager)
+    {
+        // All subsystems are now initialized — safe to look up any peer
+        if (m_Renderer && subsystemManager)
         {
-            assetManager->RegisterLoader(EAssetType::Mesh, std::make_shared<ModelLoader>(m_NvrhiDevice));
-            assetManager->RegisterLoader(EAssetType::Texture, std::make_shared<TextureLoader>(m_NvrhiDevice));
-            assetManager->RegisterLoader(EAssetType::Shader, std::make_shared<ShaderLoader>(m_NvrhiDevice));
+            auto* assetManager = subsystemManager->GetSubsystem<AssetManagerSubsystem>();
+            if (assetManager)
+            {
+                VG_CORE_INFO("RenderingSubsystem: Loading shaders (post-init)...");
+                m_Renderer->LoadShaders(assetManager);
+            }
+            else
+            {
+                VG_CORE_ERROR("RenderingSubsystem::PostInitialize: AssetManagerSubsystem not found in SubsystemManager!");
+            }
         }
     }
 
@@ -116,24 +128,24 @@ namespace Vanguard::core
 
     void RenderingSubsystem::Tick(float DeltaTime)
     {
-        if (m_Renderer)
-        {
-            m_Renderer->BeginFrame();
-            
-            static float time = 0.0f;
-            time += DeltaTime;
-            
-            m_Renderer->EndFrame();
-        }
+        // Timing logic if needed, but renderer frame begins in BeginFrame now
     }
 
     void RenderingSubsystem::BeginFrame()
     {
-        // Process any pending resize from previous frame BEFORE starting new frame
-        // This ensures we use the correct, resized swapchain buffers
+        // Process any pending WINDOW resize from previous frame
         if (m_ResizePending)
         {
             ProcessPendingResize();
+        }
+
+        // Process any pending VIEWPORT (pipeline-only) resize from previous frame
+        // This is deferred from RequestViewportResize() called mid-frame
+        if (m_ViewportResizePending)
+        {
+            if (m_Renderer)
+                m_Renderer->Resize(m_PendingViewportWidth, m_PendingViewportHeight);
+            m_ViewportResizePending = false;
         }
         
         // Mark that we're in a frame - don't resize during rendering!
@@ -145,12 +157,31 @@ namespace Vanguard::core
         {
             m_GraphicsContext->BeginFrame();
         }
+
+        if (m_Renderer)
+        {
+            m_Renderer->BeginFrame();
+        }
     }
 
     void RenderingSubsystem::EndFrame()
     {
-        // ALWAYS call EndFrame to properly close the command list
-        // Even if we skipped BeginFrame, we need to ensure clean state
+        // Flush all queued draw calls and execute the NVRHI (3D) command list.
+        // After this, SceneColor is fully rendered and safe for ImGui to sample.
+        Flush();
+
+        if (m_Renderer)
+        {
+            m_Renderer->EndFrame();
+        }
+        // NOTE: GraphicsContext->EndFrame() (DX12 present) is now in Present()
+        // so ImGui can record into the still-open DX12 command list first.
+    }
+
+    void RenderingSubsystem::Present()
+    {
+        // Close and execute the DX12 command list, then present to screen.
+        // Called AFTER SubmitUI() so ImGui draw calls are included.
         if (m_GraphicsContext)
         {
             m_GraphicsContext->EndFrame();
@@ -158,14 +189,13 @@ namespace Vanguard::core
 
         if (m_NvrhiDevice && !m_ResizePending)
         {
-            // Only run garbage collection if we did actual rendering
             m_NvrhiDevice->runGarbageCollection();
         }
-        
+
         // Mark that we're no longer in a frame
         m_InFrame = false;
-        
-        // NOW it's safe to process any pending resize
+
+        // NOW it's safe to process any pending window resize
         ProcessPendingResize();
     }
 
@@ -225,5 +255,31 @@ namespace Vanguard::core
         
         // Now resize with the pending dimensions
         OnWindowResized(m_PendingWidth, m_PendingHeight);
+    }
+    
+    void RenderingSubsystem::SubmitMesh(const DrawCommand& cmd)
+    {
+        m_DrawQueue.push_back(cmd);
+    }
+
+    void RenderingSubsystem::Flush()
+    {
+        if (!m_DrawQueue.empty())
+        {
+            if (m_Renderer)
+            {
+                m_Renderer->Render(m_DrawQueue);
+            }
+            m_DrawQueue.clear();
+        }
+    }
+
+    void RenderingSubsystem::RequestViewportResize(int width, int height)
+    {
+        // Called from ViewportPanel mid-frame. We CANNOT resize now (command list is open).
+        // Defer it to the start of the next BeginFrame, before the command list opens.
+        m_ViewportResizePending = true;
+        m_PendingViewportWidth  = width;
+        m_PendingViewportHeight = height;
     }
 }

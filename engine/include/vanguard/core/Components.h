@@ -8,7 +8,7 @@
 #include <glm/gtx/quaternion.hpp>
 #include <vector>
 
-#include "Vanguard/Core/Assets/Model.h"
+#include "Vanguard/Core/Assets/StaticMesh.h"
 #include "Vanguard/Core/Assets/Material.h"
 
 namespace Vanguard::core
@@ -44,14 +44,20 @@ namespace Vanguard::core
 
     struct TransformComponent
     {
-        glm::vec3 Translation = { 0.0f, 0.0f, 0.0f };
-        glm::vec3 Rotation = { 0.0f, 0.0f, 0.0f };
-        glm::vec3 Scale = { 1.0f, 1.0f, 1.0f };
+        glm::vec3 Translation;
+        glm::vec3 Rotation;
+        glm::vec3 Scale;
 
-        TransformComponent() = default;
+        TransformComponent() 
+            : Translation(0.0f, 0.0f, 0.0f)
+            , Rotation(0.0f, 0.0f, 0.0f)
+            , Scale(1.0f, 1.0f, 1.0f) 
+        {}
+
         TransformComponent(const TransformComponent&) = default;
+
         TransformComponent(const glm::vec3& translation)
-            : Translation(translation) {}
+            : Translation(translation), Rotation(0.0f), Scale(1.0f) {}
 
         glm::mat4 GetTransform() const
         {
@@ -63,23 +69,14 @@ namespace Vanguard::core
         }
     };
 
-    struct MeshComponent
+    struct StaticMeshComponent
     {
-        Ref<Model> MeshModel;
+        Ref<StaticMesh> MeshAsset;
+        std::vector<Ref<Material>> MaterialOverrides;
 
-        MeshComponent() = default;
-        MeshComponent(const MeshComponent&) = default;
-        MeshComponent(Ref<Model> model)
-            : MeshModel(model) {}
-    };
-
-    struct MaterialComponent
-    {
-        Ref<Material> MaterialAsset;
-
-        MaterialComponent() = default;
-        MaterialComponent(const MaterialComponent&) = default;
-        MaterialComponent(Ref<Material> material)
-            : MaterialAsset(material) {}
+        StaticMeshComponent() = default;
+        StaticMeshComponent(const StaticMeshComponent&) = default;
+        StaticMeshComponent(Ref<StaticMesh> mesh)
+            : MeshAsset(mesh) {}
     };
 }

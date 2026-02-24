@@ -21,7 +21,7 @@ namespace Vanguard::core
         virtual void Shutdown() override;
         virtual void Tick(float DeltaTime) override;
         virtual const char* GetSubsystemName() const override { return "AssetManagerSubsystem"; }
-        virtual std::vector<std::type_index> GetDependencies() const override { return {}; }
+        virtual std::vector<std::type_index> GetDependencies() const override;
 
         // Asset Management
         void RegisterLoader(EAssetType type, Ref<AssetLoader> loader);

@@ -32,6 +32,17 @@ namespace Vanguard::core
 
         m_IsInitialized = true;
         VG_CORE_INFO("All subsystems initialized successfully!");
+
+        // Second pass: PostInitialize — safe to access any other subsystem now
+        VG_CORE_INFO("Running post-initialization pass...");
+        for (auto& subsystem : m_Subsystems)
+        {
+            if (subsystem->IsInitialized())
+            {
+                subsystem->PostInitialize(this);
+            }
+        }
+        VG_CORE_INFO("Post-initialization complete.");
     }
 
     void SubsystemManager::TickAll(float DeltaTime)
@@ -152,9 +163,14 @@ namespace Vanguard::core
                 auto it = typeToSubsystem.find(depType);
                 if (it != typeToSubsystem.end())
                 {
+                    VG_CORE_INFO("Dependency Edge: {} depends on {}", subsystem->GetSubsystemName(), it->second->GetSubsystemName());
                     // Dependency -> Subsystem edge
                     adjacencyList[it->second].push_back(subsystem.get());
                     inDegree[subsystem.get()]++;
+                }
+                else
+                {
+                    VG_CORE_WARN("Dependency Edge FAILED: {} depends on UNKNOWN subsystem", subsystem->GetSubsystemName());
                 }
             }
         }
@@ -202,7 +218,11 @@ namespace Vanguard::core
         // Check for circular dependencies
         if (sorted.size() != m_Subsystems.size() + sorted.size())
         {
-            VG_CORE_ERROR("Circular dependency detected in subsystems!");
+            VG_CORE_ERROR("Circular dependency detected! Subsystems left stranded:");
+            for (auto& s : m_Subsystems)
+            {
+                VG_CORE_ERROR(" - {}", s->GetSubsystemName());
+            }
         }
 
         // Replace with sorted list

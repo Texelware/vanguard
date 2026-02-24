@@ -8,6 +8,7 @@
 namespace Vanguard::core
 {
     class Entity;
+    class RenderingSubsystem;
 
     class Scene
     {
@@ -26,7 +27,7 @@ namespace Vanguard::core
         void UnparentEntity(Entity entity);
         std::vector<Entity> GetChildren(Entity entity);
 
-        void OnUpdate(float ts);
+        void OnUpdate(float ts, RenderingSubsystem* renderer = nullptr);
 
         template<typename... Components>
         auto GetAllEntitiesWith()

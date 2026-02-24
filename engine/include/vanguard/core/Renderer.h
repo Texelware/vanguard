@@ -16,12 +16,17 @@ namespace Vanguard::core
         // Initialize with NVRHI device
         void Initialize(nvrhi::IDevice* device, int width, int height);
         
+        // Load shaders - call AFTER AssetManagerSubsystem is ready
+        void LoadShaders(class AssetManagerSubsystem* assetManager);
+        
         // Resize render targets
         void Resize(int width, int height);
 
         // Core rendering flow
         void BeginFrame();
         void EndFrame();
+        
+        void Render(const std::vector<DrawCommand>& drawQueue);
     
         // Get the final rendered texture
         nvrhi::TextureHandle GetOutputTexture() const;

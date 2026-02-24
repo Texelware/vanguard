@@ -1,16 +1,24 @@
-#include "Vanguard/Core/Assets/Model.h"
+#include "Vanguard/Core/Assets/StaticMesh.h"
 #include "Vanguard/Core/Log.h"
 #include "Vanguard/Core/Assets/Material.h"
 
 namespace Vanguard::core
 {
-    Mesh::Mesh(nvrhi::IDevice* device, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices)
-        : m_IndexCount((uint32_t)indices.size())
+    StaticMesh::StaticMesh(nvrhi::IDevice* device, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, const std::vector<SubMesh>& submeshes)
+        : m_SubMeshes(submeshes)
     {
+        m_Type = EAssetType::StaticMesh;
+
+        if (vertices.empty() || indices.empty())
+        {
+            VG_CORE_WARN("StaticMesh: Creating empty mesh!");
+            return;
+        }
+
         nvrhi::BufferDesc vbDesc;
         vbDesc.isVertexBuffer = true;
         vbDesc.byteSize = vertices.size() * sizeof(Vertex);
-        vbDesc.debugName = "VertexBuffer";
+        vbDesc.debugName = "StaticMesh VertexBuffer";
         vbDesc.initialState = nvrhi::ResourceStates::VertexBuffer;
         vbDesc.keepInitialState = true;
 
@@ -19,7 +27,7 @@ namespace Vanguard::core
         nvrhi::BufferDesc ibDesc;
         ibDesc.isIndexBuffer = true;
         ibDesc.byteSize = indices.size() * sizeof(uint32_t);
-        ibDesc.debugName = "IndexBuffer";
+        ibDesc.debugName = "StaticMesh IndexBuffer";
         ibDesc.initialState = nvrhi::ResourceStates::IndexBuffer;
         ibDesc.keepInitialState = true;
 
@@ -34,27 +42,17 @@ namespace Vanguard::core
             commandList->close();
             device->executeCommandList(commandList);
         }
+        else
+        {
+            VG_CORE_ERROR("StaticMesh: Failed to create buffers!");
+        }
     }
 
-    Mesh::~Mesh()
+    StaticMesh::~StaticMesh()
     {
     }
 
-    Model::Model()
-    {
-        m_Type = EAssetType::Mesh;
-    }
-
-    Model::~Model()
-    {
-    }
-    
-    void Model::AddMesh(std::shared_ptr<Mesh> mesh)
-    {
-        m_Meshes.push_back(mesh);
-    }
-
-    void Model::AddMaterial(std::shared_ptr<Material> material)
+    void StaticMesh::AddMaterial(std::shared_ptr<Material> material)
     {
         m_Materials.push_back(material);
     }

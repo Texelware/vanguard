@@ -8,6 +8,7 @@
 #include "Panels/AssetBrowserPanel.h"
 #include "Panels/ViewportPanel.h"
 #include "Panels/SceneHierarchyPanel.h"
+#include "Panels/PropertiesPanel.h"
 #include "Vanguard/Core/Subsystems/RenderingSubsystem.h"
 #include "Vanguard/Core/Subsystems/WorldSubsystem.h"
 
@@ -31,8 +32,9 @@ namespace Vanguard::editor
             uiSubsystem->RegisterPanel(new MainMenuBarPanel(subsystemManager));
             
             // Register all editor UI panels with the UI subsystem
-            uiSubsystem->RegisterPanel(new SceneHierarchyPanel(worldSubsystem ? worldSubsystem->GetActiveScene() : nullptr));
-            uiSubsystem->RegisterPanel(new PropertiesPanel());
+            auto* sceneHierarchyPanel = new SceneHierarchyPanel(worldSubsystem ? worldSubsystem->GetActiveScene() : nullptr);
+            uiSubsystem->RegisterPanel(sceneHierarchyPanel);
+            uiSubsystem->RegisterPanel(new PropertiesPanel(sceneHierarchyPanel, subsystemManager));
             uiSubsystem->RegisterPanel(new AssetBrowserPanel(subsystemManager));
             uiSubsystem->RegisterPanel(new ConsolePanel());
             
@@ -47,6 +49,17 @@ namespace Vanguard::editor
             }
             
             VG_CORE_INFO("EditorModule: Registered all editor panels");
+            
+            // Subscribe to scene changes to update SceneHierarchyPanel
+            if (worldSubsystem)
+            {
+                worldSubsystem->OnActiveSceneChanged.AddLambda([uiSubsystem](const Ref<core::Scene>& newScene) {
+                    if (auto* panel = dynamic_cast<SceneHierarchyPanel*>(uiSubsystem->GetPanel("SceneHierarchy")))
+                    {
+                        panel->SetContext(newScene);
+                    }
+                });
+            }
         }
         else
         {

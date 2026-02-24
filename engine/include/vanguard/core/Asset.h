@@ -18,7 +18,7 @@ namespace Vanguard::core
         // Visual Assets
         Texture,        // 2D textures (PNG, JPG, TGA, DDS, etc.)
         Material,       // Material definitions
-        Mesh,           // 3D geometry (FBX, OBJ, GLTF, etc.)
+        StaticMesh,     // 3D geometry (FBX, OBJ, GLTF, etc.)
         
         // Audio Assets
         Audio,          // Sound files (WAV, OGG, MP3, etc.)

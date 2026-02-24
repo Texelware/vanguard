@@ -18,6 +18,8 @@ namespace Vanguard::editor
     {
         m_Context = context;
         m_SelectionContext = {};
+        m_RenamingEntity = {};
+        memset(m_RenameBuffer, 0, sizeof(m_RenameBuffer));
     }
 
     void SceneHierarchyPanel::SetSelectedEntity(Entity entity)
@@ -48,6 +50,23 @@ namespace Vanguard::editor
                 }
             });
 
+            // Allow dropping onto empty space to unparent entities
+            float avail = ImGui::GetContentRegionAvail().y;
+            if (avail > 0.0f)
+            {
+                ImGui::Dummy(ImVec2(ImGui::GetContentRegionAvail().x, avail));
+                if (ImGui::BeginDragDropTarget())
+                {
+                    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("SCENE_HIERARCHY_ENTITY"))
+                    {
+                        uint32_t droppedEntityID = *(const uint32_t*)payload->Data;
+                        Entity droppedEntity{ (entt::entity)droppedEntityID, m_Context.get() };
+                        m_Context->UnparentEntity(droppedEntity);
+                    }
+                    ImGui::EndDragDropTarget();
+                }
+            }
+
             // Right-click on blank space
             if (ImGui::BeginPopupContextWindow(0, 1 | ImGuiPopupFlags_NoOpenOverItems))
             {
@@ -58,15 +77,6 @@ namespace Vanguard::editor
             }
         }
 
-        ImGui::End();
-
-        // Separate window for properties - ideally this should be in its own panel class
-        // but for now we can keep it connected or just store selection here.
-        ImGui::Begin("Properties");
-        if (m_SelectionContext)
-        {
-            DrawComponents(m_SelectionContext);
-        }
         ImGui::End();
     }
 
@@ -90,16 +100,85 @@ namespace Vanguard::editor
             flags |= ImGuiTreeNodeFlags_Leaf;
         }
 
-        bool opened = ImGui::TreeNodeEx((void*)(uint64_t)(uint32_t)entity.GetID(), flags, tag.c_str());
+        std::string nodeName = (m_RenamingEntity == entity) ? " " : tag;
+        bool opened = ImGui::TreeNodeEx((void*)(uint64_t)(uint32_t)entity.GetID(), flags, "%s", nodeName.c_str());
+        
+        // Drag Source
+        if (ImGui::BeginDragDropSource())
+        {
+            uint32_t entityID = entity.GetID();
+            ImGui::SetDragDropPayload("SCENE_HIERARCHY_ENTITY", &entityID, sizeof(uint32_t));
+            ImGui::Text("%s", tag.c_str());
+            ImGui::EndDragDropSource();
+        }
+
+        // Drag Target
+        if (ImGui::BeginDragDropTarget())
+        {
+            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("SCENE_HIERARCHY_ENTITY"))
+            {
+                uint32_t droppedEntityID = *(const uint32_t*)payload->Data;
+                Entity droppedEntity{ (entt::entity)droppedEntityID, m_Context.get() };
+                
+                // Parent the dropped entity to this entity (don't parent to self)
+                if (droppedEntity != entity)
+                {
+                    m_Context->ParentEntity(droppedEntity, entity);
+                }
+            }
+            ImGui::EndDragDropTarget();
+        }
         
         if (ImGui::IsItemClicked())
         {
             m_SelectionContext = entity;
         }
 
+        if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+        {
+            m_RenamingEntity = entity;
+            memset(m_RenameBuffer, 0, sizeof(m_RenameBuffer));
+            strncpy_s(m_RenameBuffer, tag.c_str(), sizeof(m_RenameBuffer));
+        }
+
+        if (m_RenamingEntity == entity)
+        {
+            ImGui::SameLine();
+            ImGui::PushItemWidth(-1);
+            if (ImGui::InputText("##Rename", m_RenameBuffer, sizeof(m_RenameBuffer), ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll))
+            {
+                tag = std::string(m_RenameBuffer);
+                m_RenamingEntity = {};
+            }
+            ImGui::PopItemWidth();
+            
+            // Auto focus on open
+            if (ImGui::IsItemActive() == false && ImGui::IsItemDeactivated() == false)
+            {
+                ImGui::SetKeyboardFocusHere(-1);
+            }
+            
+            if (ImGui::IsItemDeactivated())
+            {
+                tag = std::string(m_RenameBuffer);
+                m_RenamingEntity = {};
+            }
+        }
+
         bool entityDeleted = false;
         if (ImGui::BeginPopupContextItem())
         {
+            if (ImGui::MenuItem("Create Child Entity"))
+            {
+                Entity child = m_Context->CreateEntity("Empty Entity");
+                m_Context->ParentEntity(child, entity);
+            }
+            if (ImGui::MenuItem("Rename"))
+            {
+                m_RenamingEntity = entity;
+                memset(m_RenameBuffer, 0, sizeof(m_RenameBuffer));
+                strncpy_s(m_RenameBuffer, tag.c_str(), sizeof(m_RenameBuffer));
+            }
             if (ImGui::MenuItem("Delete Entity"))
                 entityDeleted = true;
 
@@ -130,38 +209,4 @@ namespace Vanguard::editor
                 m_SelectionContext = {};
         }
     }
-
-    void SceneHierarchyPanel::DrawComponents(Entity entity)
-    {
-        if (entity.HasComponent<TagComponent>())
-        {
-            auto& tag = entity.GetComponent<TagComponent>().Tag;
-
-            char buffer[256];
-            memset(buffer, 0, sizeof(buffer));
-            strncpy_s(buffer, tag.c_str(), sizeof(buffer));
-            if (ImGui::InputText("Tag", buffer, sizeof(buffer)))
-            {
-                tag = std::string(buffer);
-            }
-        }
-        
-        if (entity.HasComponent<TransformComponent>())
-        {
-            if(ImGui::TreeNodeEx((void*)typeid(TransformComponent).hash_code(), ImGuiTreeNodeFlags_DefaultOpen, "Transform"))
-            {
-                auto& tc = entity.GetComponent<TransformComponent>();
-                ImGui::DragFloat3("Position", glm::value_ptr(tc.Translation), 0.1f);
-                
-                glm::vec3 rotation = glm::degrees(tc.Rotation);
-                if (ImGui::DragFloat3("Rotation", glm::value_ptr(rotation), 0.1f))
-                    tc.Rotation = glm::radians(rotation);
-                    
-                ImGui::DragFloat3("Scale", glm::value_ptr(tc.Scale), 0.1f);
-                
-                ImGui::TreePop();
-            }
-        }
-    }
-
 }

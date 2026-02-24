@@ -2,6 +2,9 @@
 #include "Vanguard/Core/Entity.h"
 #include "Vanguard/Core/Components.h"
 #include "Vanguard/Core/Log.h"
+#include "Vanguard/Core/SubsystemManager.h"
+#include "Vanguard/Core/Subsystems/AssetRegistrySubsystem.h"
+#include "Vanguard/Core/Subsystems/AssetManagerSubsystem.h"
 
 #include <nlohmann/json.hpp>
 #include <fstream>
@@ -25,8 +28,8 @@ namespace Vanguard::core
         }
     }
 
-    SceneSerializer::SceneSerializer(const Ref<Scene>& scene)
-        : m_Scene(scene)
+    SceneSerializer::SceneSerializer(const Ref<Scene>& scene, SubsystemManager* subsystemManager)
+        : m_Scene(scene), m_SubsystemManager(subsystemManager)
     {
     }
 
@@ -74,7 +77,30 @@ namespace Vanguard::core
                 entityJson["RelationshipComponent"] = rcJson;
             }
             
-            // TODO: Serialize MeshComponent (requires asset path/ID serialization)
+            // StaticMeshComponent
+            if (entity.HasComponent<StaticMeshComponent>())
+            {
+                auto& smc = entity.GetComponent<StaticMeshComponent>();
+                json smcJson;
+                
+                auto* assetRegistry = m_SubsystemManager ? m_SubsystemManager->GetSubsystem<AssetRegistrySubsystem>() : nullptr;
+                
+                if (smc.MeshAsset && assetRegistry)
+                {
+                    std::string absolutePath = smc.MeshAsset->GetPath();
+                    std::string virtualPath = assetRegistry->ToVirtualPath(absolutePath);
+                    smcJson["MeshAssetPath"] = virtualPath;
+                }
+                else
+                {
+                    smcJson["MeshAssetPath"] = "";
+                }
+                
+                // Material array serialization removed entirely until .vmat files are implemented.
+                // Materials are currently generated in-memory by Assimp and have no disk path.
+
+                entityJson["StaticMeshComponent"] = smcJson;
+            }
 
             entitiesArray.push_back(entityJson);
         });
@@ -151,7 +177,27 @@ namespace Vanguard::core
                     rc.Parent = (uint64_t)relationshipComponent["Parent"]; // Only set parent; children are rebuilt in 2nd pass
                 }
                 
-                // TODO: Deserialize MeshComponent
+                // StaticMeshComponent
+                auto smcComponent = entityJson["StaticMeshComponent"];
+                if (smcComponent.is_object())
+                {
+                    auto& smc = deserializedEntity.AddComponent<StaticMeshComponent>();
+                    
+                    std::string meshVirtualPath = smcComponent.value("MeshAssetPath", "");
+                    
+                    auto* assetRegistry = m_SubsystemManager ? m_SubsystemManager->GetSubsystem<AssetRegistrySubsystem>() : nullptr;
+                    auto* assetManager = m_SubsystemManager ? m_SubsystemManager->GetSubsystem<AssetManagerSubsystem>() : nullptr;
+                    
+                    if (!meshVirtualPath.empty() && assetRegistry && assetManager)
+                    {
+                        std::string absolutePath = assetRegistry->ToAbsolutePath(meshVirtualPath).string();
+                        smc.MeshAsset = assetManager->LoadAsset<StaticMesh>(absolutePath);
+                    }
+                    
+                    // Material deserialization removed temporarily. 
+                    // When the StaticMesh loads above, it automatically repopulates the 
+                    // MaterialOverrides array with default in-memory materials from Assimp!
+                }
             }
         }
 

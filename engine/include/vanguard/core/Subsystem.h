@@ -36,6 +36,13 @@ namespace Vanguard::core
         virtual void Initialize() = 0;
 
         /**
+         * @brief Post-initialize the subsystem
+         * Called AFTER all subsystems have been initialized.
+         * @param subsystemManager Pointer to the manager — use to GetSubsystem<T>() any peer.
+         */
+        virtual void PostInitialize(SubsystemManager* subsystemManager) {}
+
+        /**
          * @brief Shutdown the subsystem
          * Called once during engine shutdown, before dependents are shutdown
          */
