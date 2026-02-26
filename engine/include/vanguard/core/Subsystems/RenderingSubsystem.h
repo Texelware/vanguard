@@ -4,7 +4,8 @@
 #include "Vanguard/Core/Subsystem.h"
 #include "Vanguard/Platform/GraphicsContext.h"
 #include "Vanguard/Core/Rendering/DrawCommand.h"
-#include <nvrhi/nvrhi.h> 
+#include <nvrhi/nvrhi.h>
+#include <glm/glm.hpp> 
 
 namespace Vanguard::core
 {
@@ -45,6 +46,12 @@ namespace Vanguard::core
         platform::GraphicsContext* GetGraphicsContext() const { return m_GraphicsContext.get(); }
         
         Renderer* GetRenderer() const { return m_Renderer.get(); }
+
+        // Set camera ViewProjection for the current frame (forwarded to Renderer → Pipeline)
+        void SetViewProjection(const glm::mat4& viewProjection);
+
+        // Read entity ID at pixel for viewport picking (forwarded to Renderer → Pipeline)
+        int ReadPixelEntityID(int x, int y);
 
     private:
         // Handle window resize events

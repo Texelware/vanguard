@@ -15,8 +15,15 @@ namespace Vanguard::core {
         
         void Render(const std::vector<DrawCommand>& drawQueue) override;
 
+        /**
+         * @brief Read the entity ID at pixel (x,y) from the picking render target.
+         *        Called AFTER EndFrame() when the GPU work is done.
+         */
+        int ReadPixelEntityID(int x, int y) override;
+
     private:
         void CreateResources();
+        void CreateEntityIDResources();
 
     private:
         nvrhi::IDevice* m_Device = nullptr;
@@ -38,6 +45,19 @@ namespace Vanguard::core {
         // Texture support
         nvrhi::TextureHandle  m_DefaultWhiteTexture;
         nvrhi::SamplerHandle  m_LinearSampler;
+
+        // ─── Entity ID Picking Pass ───
+        nvrhi::TextureHandle          m_EntityIDTexture;       // R32_SINT render target
+        nvrhi::TextureHandle          m_EntityIDDepthTexture;  // Shared depth for picking pass
+        nvrhi::FramebufferHandle      m_EntityIDFramebuffer;
+        nvrhi::ShaderHandle           m_EntityIDVertexShader;
+        nvrhi::ShaderHandle           m_EntityIDPixelShader;
+        nvrhi::InputLayoutHandle      m_EntityIDInputLayout;
+        nvrhi::GraphicsPipelineHandle m_EntityIDPipeline;
+        nvrhi::BindingLayoutHandle    m_EntityIDBindingLayout;
+        nvrhi::BufferHandle           m_EntityIDConstantBuffer;
+        nvrhi::StagingTextureHandle   m_EntityIDStagingTexture; // CPU readback
     };
 
 }
+

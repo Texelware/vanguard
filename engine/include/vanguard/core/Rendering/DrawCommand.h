@@ -16,5 +16,6 @@ namespace Vanguard::core
         Ref<StaticMesh> Mesh;
         std::vector<Ref<Material>> Materials;
         glm::mat4 Transform;
+        int EntityID = -1;  // entt::entity integer ID for editor picking (-1 = none)
     };
 }

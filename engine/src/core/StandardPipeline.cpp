@@ -7,7 +7,6 @@
 #include "Vanguard/Core/Assets/Texture.h"
 #include "Vanguard/Core/Engine.h"
 #include "Vanguard/Platform/FileSystem.h"
-#include <glm/gtc/matrix_transform.hpp>
 
 namespace Vanguard::core {
 
@@ -70,6 +69,27 @@ namespace Vanguard::core {
             samplerDesc.setAllAddressModes(nvrhi::SamplerAddressMode::Wrap);
             m_LinearSampler = m_Device->createSampler(samplerDesc);
         }
+
+        // ─── Entity ID Picking Pass: Constant Buffer + Binding Layout ───
+        {
+            nvrhi::BufferDesc entityCBDesc;
+            entityCBDesc.isConstantBuffer = true;
+            // projView(64) + worldMatrix(64) + entityID(4) + pad(12) = 144 bytes (aligned to 16)
+            entityCBDesc.byteSize = sizeof(glm::mat4) * 2 + sizeof(int) * 4;
+            entityCBDesc.isVolatile = true;
+            entityCBDesc.debugName = "EntityID_Constants";
+            m_EntityIDConstantBuffer = m_Device->createBuffer(entityCBDesc);
+
+            nvrhi::BindingLayoutDesc entityBindingDesc;
+            entityBindingDesc.visibility = nvrhi::ShaderType::All;
+            entityBindingDesc.bindings = {
+                nvrhi::BindingLayoutItem::VolatileConstantBuffer(0) // b0 only — no textures needed
+            };
+            m_EntityIDBindingLayout = m_Device->createBindingLayout(entityBindingDesc);
+        }
+
+        // Create entity ID render target resources
+        CreateEntityIDResources();
 
         VG_CORE_INFO("StandardPipeline initialized with resolution: {}x{}", width, height);
     }
@@ -150,6 +170,52 @@ namespace Vanguard::core {
             VG_CORE_ERROR("StandardPipeline: Missing resources for PSO. VS={} PS={} IL={} FB={}",
                 (bool)m_VertexShader, (bool)m_PixelShader, (bool)m_InputLayout, (bool)m_Framebuffer);
         }
+
+        // ─── Entity ID Picking Shaders + PSO ───
+        {
+            std::string entityVSPath = platform::FileSystem::Get().GetEngineAssetPath("shaders/EntityID_vs.hlsl").string();
+            std::string entityPSPath = platform::FileSystem::Get().GetEngineAssetPath("shaders/EntityID_ps.hlsl").string();
+
+            VG_CORE_INFO("StandardPipeline: Loading EntityID VS from: {}", entityVSPath);
+            VG_CORE_INFO("StandardPipeline: Loading EntityID PS from: {}", entityPSPath);
+
+            auto entityVS = assetManager->LoadAsset<Shader>(entityVSPath);
+            auto entityPS = assetManager->LoadAsset<Shader>(entityPSPath);
+
+            if (entityVS && entityPS)
+            {
+                m_EntityIDVertexShader = entityVS->GetHandle();
+                m_EntityIDPixelShader  = entityPS->GetHandle();
+
+                // Input layout for entity ID pass (same vertex format)
+                m_EntityIDInputLayout = m_Device->createInputLayout(attributes, 3, m_EntityIDVertexShader);
+
+                if (m_EntityIDFramebuffer && m_EntityIDInputLayout)
+                {
+                    nvrhi::GraphicsPipelineDesc entityPipelineDesc;
+                    entityPipelineDesc.VS = m_EntityIDVertexShader;
+                    entityPipelineDesc.PS = m_EntityIDPixelShader;
+                    entityPipelineDesc.inputLayout = m_EntityIDInputLayout;
+                    entityPipelineDesc.bindingLayouts = { m_EntityIDBindingLayout };
+                    entityPipelineDesc.renderState.rasterState.cullMode              = nvrhi::RasterCullMode::Back;
+                    entityPipelineDesc.renderState.rasterState.frontCounterClockwise  = true;
+                    entityPipelineDesc.renderState.depthStencilState.depthTestEnable  = true;
+                    entityPipelineDesc.renderState.depthStencilState.depthWriteEnable = true;
+                    entityPipelineDesc.renderState.depthStencilState.depthFunc        = nvrhi::ComparisonFunc::Less;
+
+                    m_EntityIDPipeline = m_Device->createGraphicsPipeline(entityPipelineDesc, m_EntityIDFramebuffer);
+
+                    if (m_EntityIDPipeline)
+                        VG_CORE_INFO("StandardPipeline: Entity ID picking PSO created successfully!");
+                    else
+                        VG_CORE_ERROR("StandardPipeline: Failed to create Entity ID picking PSO!");
+                }
+            }
+            else
+            {
+                VG_CORE_WARN("StandardPipeline: Entity ID shaders not found — picking will be disabled. VS={} PS={}", (bool)entityVS, (bool)entityPS);
+            }
+        }
     }
 
     void StandardPipeline::CreateResources()
@@ -216,6 +282,59 @@ namespace Vanguard::core {
             clearCmdList->close();
             m_Device->executeCommandList(clearCmdList);
         }
+
+        // Also recreate entity ID resources at the same resolution
+        CreateEntityIDResources();
+    }
+
+    void StandardPipeline::CreateEntityIDResources()
+    {
+        m_EntityIDFramebuffer = nullptr;
+        m_EntityIDTexture = nullptr;
+        m_EntityIDDepthTexture = nullptr;
+        m_EntityIDStagingTexture = nullptr;
+
+        if (m_Width <= 0 || m_Height <= 0) return;
+
+        // --- Entity ID Render Target (R32_SINT) ---
+        nvrhi::TextureDesc entityIDDesc;
+        entityIDDesc.width  = m_Width;
+        entityIDDesc.height = m_Height;
+        entityIDDesc.format = nvrhi::Format::R32_SINT;
+        entityIDDesc.isRenderTarget = true;
+        entityIDDesc.debugName = "EntityIDTexture";
+        entityIDDesc.initialState  = nvrhi::ResourceStates::RenderTarget;
+        entityIDDesc.keepInitialState = true;
+        m_EntityIDTexture = m_Device->createTexture(entityIDDesc);
+
+        // --- Separate Depth for Entity ID pass ---
+        nvrhi::TextureDesc entityDepthDesc;
+        entityDepthDesc.width  = m_Width;
+        entityDepthDesc.height = m_Height;
+        entityDepthDesc.format = nvrhi::Format::D32;
+        entityDepthDesc.isRenderTarget = true;
+        entityDepthDesc.debugName = "EntityIDDepth";
+        entityDepthDesc.initialState  = nvrhi::ResourceStates::DepthWrite;
+        entityDepthDesc.keepInitialState = true;
+        entityDepthDesc.clearValue = nvrhi::Color(1.0f);
+        m_EntityIDDepthTexture = m_Device->createTexture(entityDepthDesc);
+
+        // --- Entity ID Framebuffer ---
+        nvrhi::FramebufferDesc entityFBDesc;
+        entityFBDesc.addColorAttachment(m_EntityIDTexture);
+        entityFBDesc.setDepthAttachment(m_EntityIDDepthTexture);
+        m_EntityIDFramebuffer = m_Device->createFramebuffer(entityFBDesc);
+
+        // --- 1×1 Staging texture for CPU readback (NVRHI D3D12 requires slice.x==0 on map) ---
+        nvrhi::TextureDesc stagingDesc;
+        stagingDesc.width  = 1;
+        stagingDesc.height = 1;
+        stagingDesc.format = nvrhi::Format::R32_SINT;
+        stagingDesc.debugName = "EntityID_Staging";
+        m_EntityIDStagingTexture = m_Device->createStagingTexture(stagingDesc, nvrhi::CpuAccessMode::Read);
+
+        if (!m_EntityIDFramebuffer)
+            VG_CORE_ERROR("StandardPipeline: Failed to create Entity ID framebuffer!");
     }
 
     void StandardPipeline::Resize(int width, int height)
@@ -250,6 +369,25 @@ namespace Vanguard::core {
             if (!m_Pipeline)
                 VG_CORE_ERROR("StandardPipeline::Resize: Failed to recreate PSO!");
         }
+
+        // Recreate entity ID PSO with new framebuffer
+        if (m_EntityIDVertexShader && m_EntityIDPixelShader && m_EntityIDInputLayout && m_EntityIDFramebuffer)
+        {
+            nvrhi::GraphicsPipelineDesc entityPipelineDesc;
+            entityPipelineDesc.VS = m_EntityIDVertexShader;
+            entityPipelineDesc.PS = m_EntityIDPixelShader;
+            entityPipelineDesc.inputLayout = m_EntityIDInputLayout;
+            entityPipelineDesc.bindingLayouts = { m_EntityIDBindingLayout };
+            entityPipelineDesc.renderState.rasterState.cullMode              = nvrhi::RasterCullMode::Back;
+            entityPipelineDesc.renderState.rasterState.frontCounterClockwise  = true;
+            entityPipelineDesc.renderState.depthStencilState.depthTestEnable  = true;
+            entityPipelineDesc.renderState.depthStencilState.depthWriteEnable = true;
+            entityPipelineDesc.renderState.depthStencilState.depthFunc        = nvrhi::ComparisonFunc::Less;
+
+            m_EntityIDPipeline = m_Device->createGraphicsPipeline(entityPipelineDesc, m_EntityIDFramebuffer);
+            if (!m_EntityIDPipeline)
+                VG_CORE_ERROR("StandardPipeline::Resize: Failed to recreate Entity ID PSO!");
+        }
     }
 
     void StandardPipeline::BeginFrame()
@@ -261,6 +399,14 @@ namespace Vanguard::core {
         // Clear color and depth each frame
         nvrhi::utils::ClearColorAttachment(m_CommandList, m_Framebuffer, 0, nvrhi::Color(0.2f, 0.2f, 0.2f, 1.0f));
         nvrhi::utils::ClearDepthStencilAttachment(m_CommandList, m_Framebuffer, 1.0f, 0u);
+
+        // Clear entity ID buffer to -1 (no entity)
+        if (m_EntityIDFramebuffer)
+        {
+            // Clear the integer render target to -1
+            nvrhi::utils::ClearColorAttachment(m_CommandList, m_EntityIDFramebuffer, 0, nvrhi::Color(-1.0f, 0.0f, 0.0f, 0.0f));
+            nvrhi::utils::ClearDepthStencilAttachment(m_CommandList, m_EntityIDFramebuffer, 1.0f, 0u);
+        }
     }
 
 
@@ -283,20 +429,8 @@ namespace Vanguard::core {
         if (drawQueue.empty()){ VG_CORE_WARN("StandardPipeline::Render: draw queue is EMPTY"); return; }
 
        
-        // DX12 clip space uses depth [0,1] — must use RH_ZO variant.
-        // GLM default glm::perspective produces [-1,1] (OpenGL) which clips everything on DX12.
-        glm::mat4 projection = glm::perspectiveRH_ZO(
-            glm::radians(60.0f),
-            (float)m_Width / (float)m_Height,
-            0.1f, 1000.0f);
-
-        // Camera at (0, 5, 25) looking at origin, Y-up
-        glm::mat4 view = glm::lookAt(
-            glm::vec3(0.0f, 5.0f, 25.0f),
-            glm::vec3(0.0f, 0.0f,  0.0f),
-            glm::vec3(0.0f, 1.0f,  0.0f));
-
-        glm::mat4 viewProj = projection * view;
+        // Use the camera ViewProjection set by the EditorCamera (or fallback to base default)
+        glm::mat4 viewProj = m_ViewProjection;
 
         for (const auto& cmd : drawQueue)
         {
@@ -392,6 +526,120 @@ namespace Vanguard::core {
                 m_CommandList->drawIndexed(drawArgs);
             }
         }
+
+        // ═══════════════════════════════════════════════
+        // Entity ID Picking Pass (second pass, same geometry)
+        // ═══════════════════════════════════════════════
+        if (m_EntityIDPipeline && m_EntityIDFramebuffer)
+        {
+            for (const auto& cmd : drawQueue)
+            {
+                if (!cmd.Mesh || cmd.EntityID < 0) continue;
+
+                auto vertexBuffer = cmd.Mesh->GetVertexBuffer();
+                auto indexBuffer  = cmd.Mesh->GetIndexBuffer();
+                if (!vertexBuffer || !indexBuffer) continue;
+
+                const auto& subMeshes = cmd.Mesh->GetSubMeshes();
+
+                for (const auto& subMesh : subMeshes)
+                {
+                    // Write entity ID constant buffer
+                    struct EntityIDConstants {
+                        glm::mat4 projectionView;
+                        glm::mat4 worldMatrix;
+                        int       entityID;
+                        int       _pad0;
+                        int       _pad1;
+                        int       _pad2;
+                    } entityConstants;
+                    entityConstants.projectionView = viewProj;
+                    entityConstants.worldMatrix    = cmd.Transform;
+                    entityConstants.entityID       = cmd.EntityID;
+                    entityConstants._pad0 = 0;
+                    entityConstants._pad1 = 0;
+                    entityConstants._pad2 = 0;
+                    m_CommandList->writeBuffer(m_EntityIDConstantBuffer, &entityConstants, sizeof(entityConstants));
+
+                    // Binding set
+                    nvrhi::BindingSetDesc entityBindingSetDesc;
+                    entityBindingSetDesc.bindings = {
+                        nvrhi::BindingSetItem::ConstantBuffer(0, m_EntityIDConstantBuffer)
+                    };
+                    nvrhi::BindingSetHandle entityBindingSet = m_Device->createBindingSet(entityBindingSetDesc, m_EntityIDBindingLayout);
+
+                    // Graphics state
+                    nvrhi::GraphicsState entityState;
+                    entityState.pipeline    = m_EntityIDPipeline;
+                    entityState.framebuffer = m_EntityIDFramebuffer;
+                    entityState.viewport.addViewportAndScissorRect(nvrhi::Viewport((float)m_Width, (float)m_Height));
+                    entityState.addBindingSet(entityBindingSet);
+
+                    nvrhi::VertexBufferBinding vbb;
+                    vbb.buffer = vertexBuffer; vbb.offset = 0; vbb.slot = 0;
+                    entityState.addVertexBuffer(vbb);
+
+                    nvrhi::IndexBufferBinding ibb;
+                    ibb.buffer = indexBuffer; ibb.format = nvrhi::Format::R32_UINT; ibb.offset = 0;
+                    entityState.setIndexBuffer(ibb);
+
+                    m_CommandList->setGraphicsState(entityState);
+
+                    nvrhi::DrawArguments drawArgs;
+                    drawArgs.vertexCount         = subMesh.IndexCount;
+                    drawArgs.instanceCount       = 1;
+                    drawArgs.startIndexLocation  = subMesh.BaseIndex;
+                    drawArgs.startVertexLocation = subMesh.BaseVertex;
+                    m_CommandList->drawIndexed(drawArgs);
+                }
+            }
+        }
+    }
+
+    int StandardPipeline::ReadPixelEntityID(int x, int y)
+    {
+        if (!m_EntityIDTexture || !m_EntityIDStagingTexture || !m_Device)
+            return -1;
+
+        if (x < 0 || x >= m_Width || y < 0 || y >= m_Height)
+            return -1;
+
+        // Copy single pixel from GPU entity ID texture at (x,y) to 1×1 staging at (0,0)
+        nvrhi::CommandListHandle readbackCmd = m_Device->createCommandList();
+        readbackCmd->open();
+
+        // Source: the pixel we clicked
+        nvrhi::TextureSlice srcSlice;
+        srcSlice.x = x;
+        srcSlice.y = y;
+        srcSlice.width = 1;
+        srcSlice.height = 1;
+        srcSlice.setMipLevel(0);
+
+        // Destination: always (0,0) in the 1×1 staging texture
+        nvrhi::TextureSlice dstSlice;
+        dstSlice.x = 0;
+        dstSlice.y = 0;
+        dstSlice.width = 1;
+        dstSlice.height = 1;
+        dstSlice.setMipLevel(0);
+
+        readbackCmd->copyTexture(m_EntityIDStagingTexture, dstSlice, m_EntityIDTexture, srcSlice);
+        readbackCmd->close();
+        m_Device->executeCommandList(readbackCmd);
+        m_Device->waitForIdle();
+
+        // Map the 1×1 staging texture at (0,0)
+        int entityID = -1;
+        size_t rowPitch = 0;
+        void* mappedData = m_Device->mapStagingTexture(m_EntityIDStagingTexture, dstSlice, nvrhi::CpuAccessMode::Read, &rowPitch);
+        if (mappedData)
+        {
+            entityID = *static_cast<int*>(mappedData);
+            m_Device->unmapStagingTexture(m_EntityIDStagingTexture);
+        }
+
+        return entityID;
     }
 
 }

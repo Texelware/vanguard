@@ -72,6 +72,14 @@ namespace Vanguard::core
         }
     }
 
+    void Renderer::SetViewProjection(const glm::mat4& viewProjection)
+    {
+        if (m_Pipeline)
+        {
+            m_Pipeline->SetViewProjection(viewProjection);
+        }
+    }
+
     nvrhi::TextureHandle Renderer::GetOutputTexture() const
     {
         if (m_Pipeline)
@@ -94,5 +102,14 @@ namespace Vanguard::core
         {
             m_Pipeline->Initialize(m_Device, m_Width, m_Height);
         }
+    }
+
+    int Renderer::ReadPixelEntityID(int x, int y)
+    {
+        if (m_Pipeline)
+        {
+            return m_Pipeline->ReadPixelEntityID(x, y);
+        }
+        return -1;
     }
 }

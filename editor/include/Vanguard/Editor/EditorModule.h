@@ -474,6 +474,8 @@ namespace Vanguard::editor
         const char* GetPanelName() const override { return "Console"; }
     };
 
+    class ViewportPanel; // Forward declaration
+
     /**
      * @brief Editor module responsible for editor UI initialization.
      * 
@@ -501,6 +503,8 @@ namespace Vanguard::editor
          * @brief Update window title based on project state
          */
         void UpdateWindowTitle(const std::string& projectName = "");
+
+        ViewportPanel* m_ViewportPanel = nullptr;
     };
 
 } // namespace Vanguard::editor

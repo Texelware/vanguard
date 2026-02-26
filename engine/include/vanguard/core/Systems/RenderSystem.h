@@ -30,6 +30,7 @@ namespace Vanguard::core::RenderSystem
                 cmd.Mesh = smc.MeshAsset;
                 cmd.Materials = smc.MaterialOverrides;
                 cmd.Transform = transform.GetTransform();
+                cmd.EntityID = static_cast<int>(entity);
                 
                 renderer->SubmitMesh(cmd);
             }

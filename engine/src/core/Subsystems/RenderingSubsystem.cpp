@@ -282,4 +282,21 @@ namespace Vanguard::core
         m_PendingViewportWidth  = width;
         m_PendingViewportHeight = height;
     }
+
+    void RenderingSubsystem::SetViewProjection(const glm::mat4& viewProjection)
+    {
+        if (m_Renderer)
+        {
+            m_Renderer->SetViewProjection(viewProjection);
+        }
+    }
+
+    int RenderingSubsystem::ReadPixelEntityID(int x, int y)
+    {
+        if (m_Renderer)
+        {
+            return m_Renderer->ReadPixelEntityID(x, y);
+        }
+        return -1;
+    }
 }

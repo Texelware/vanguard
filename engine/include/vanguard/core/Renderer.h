@@ -27,9 +27,15 @@ namespace Vanguard::core
         void EndFrame();
         
         void Render(const std::vector<DrawCommand>& drawQueue);
+
+        // Set camera ViewProjection for the current frame (forwarded to active pipeline)
+        void SetViewProjection(const glm::mat4& viewProjection);
     
         // Get the final rendered texture
         nvrhi::TextureHandle GetOutputTexture() const;
+
+        // Read entity ID at pixel for viewport picking
+        int ReadPixelEntityID(int x, int y);
 
         // Set the active pipeline
         void SetPipeline(std::unique_ptr<RenderPipeline> pipeline);

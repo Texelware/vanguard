@@ -11,6 +11,7 @@
 #include "Panels/PropertiesPanel.h"
 #include "Vanguard/Core/Subsystems/RenderingSubsystem.h"
 #include "Vanguard/Core/Subsystems/WorldSubsystem.h"
+#include "Vanguard/Core/Subsystems/InputSubsystem.h"
 
 namespace Vanguard::editor
 {
@@ -25,6 +26,7 @@ namespace Vanguard::editor
         auto* windowSubsystem = subsystemManager->GetSubsystem<core::WindowSubsystem>();
         auto* renderingSubsystem = subsystemManager->GetSubsystem<core::RenderingSubsystem>();
         auto* worldSubsystem = subsystemManager->GetSubsystem<core::WorldSubsystem>();
+        auto* inputSubsystem = subsystemManager->GetSubsystem<core::InputSubsystem>();
         
         if (uiSubsystem)
         {
@@ -38,14 +40,21 @@ namespace Vanguard::editor
             uiSubsystem->RegisterPanel(new AssetBrowserPanel(subsystemManager));
             uiSubsystem->RegisterPanel(new ConsolePanel());
             
-            // Register Viewport (must have RenderingSubsystem)
-            if (renderingSubsystem)
+            // Register Viewport (must have RenderingSubsystem + InputSubsystem)
+            if (renderingSubsystem && inputSubsystem)
             {
-                uiSubsystem->RegisterPanel(new ViewportPanel(renderingSubsystem, uiSubsystem));
+                auto* viewportPanel = new ViewportPanel(renderingSubsystem, uiSubsystem, inputSubsystem, worldSubsystem, sceneHierarchyPanel);
+                uiSubsystem->RegisterPanel(viewportPanel);
+
+                // Hook up camera update: UISubsystem ticks panels every frame during Tick().
+                // We use a pre-render callback so the ViewProjection is set BEFORE the draw queue flushes.
+                // RenderingSubsystem::BeginFrame → TickAll (UI panels render here + camera updates) → EndFrame (flush)
+                // Store a raw pointer for the lambda to call OnUpdate each frame.
+                m_ViewportPanel = viewportPanel;
             }
             else
             {
-                VG_CORE_WARN("EditorModule: RenderingSubsystem not found! Viewport will not be available.");
+                VG_CORE_WARN("EditorModule: RenderingSubsystem or InputSubsystem not found! Viewport will not be available.");
             }
             
             VG_CORE_INFO("EditorModule: Registered all editor panels");

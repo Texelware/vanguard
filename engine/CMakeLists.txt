@@ -143,6 +143,7 @@ add_library(imgui
     ${CMAKE_SOURCE_DIR}/third_party/imgui/imgui_demo.cpp
     ${CMAKE_SOURCE_DIR}/third_party/imgui/backends/imgui_impl_glfw.cpp
     ${CMAKE_SOURCE_DIR}/third_party/imgui/backends/imgui_impl_vulkan.cpp
+    ${CMAKE_SOURCE_DIR}/third_party/ImGuizmo/ImGuizmo.cpp
 )
 
 target_include_directories(imgui
@@ -150,6 +151,7 @@ target_include_directories(imgui
         ${CMAKE_SOURCE_DIR}/third_party/imgui
         ${CMAKE_SOURCE_DIR}/third_party/imgui/backends
         ${CMAKE_SOURCE_DIR}/third_party/IconFontCppHeaders
+        ${CMAKE_SOURCE_DIR}/third_party/ImGuizmo
 )
 
 target_link_libraries(imgui

@@ -1,6 +1,7 @@
 add_executable(VanguardEditor
     src/main.cpp
     src/EditorModule.cpp
+    src/EditorCamera.cpp
     src/Panels/AssetBrowserPanel.cpp
     src/Panels/ViewportPanel.cpp
     src/Panels/SceneHierarchyPanel.cpp
