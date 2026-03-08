@@ -30,6 +30,19 @@ namespace Vanguard::core
 
         // Set camera ViewProjection for the current frame (forwarded to active pipeline)
         void SetViewProjection(const glm::mat4& viewProjection);
+
+        // Set view and projection separately (needed for skybox)
+        void SetViewMatrix(const glm::mat4& view);
+        void SetProjectionMatrix(const glm::mat4& proj);
+
+        // Set scene lights for the current frame (forwarded to active pipeline)
+        void SetSceneLights(const std::vector<LightData>& lights);
+
+        // Set camera world position for shadow frustum centering
+        void SetCameraPosition(const glm::vec3& cameraPos);
+
+        // Set skylight (HDRI environment) data for this frame
+        void SetSkylightData(const SkylightData& data);
     
         // Get the final rendered texture
         nvrhi::TextureHandle GetOutputTexture() const;

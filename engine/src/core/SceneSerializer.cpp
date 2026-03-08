@@ -102,6 +102,51 @@ namespace Vanguard::core
                 entityJson["StaticMeshComponent"] = smcJson;
             }
 
+            // DirectionalLightComponent
+            if (entity.HasComponent<DirectionalLightComponent>())
+            {
+                auto& dlc = entity.GetComponent<DirectionalLightComponent>();
+                json dlcJson;
+                SerializeVec3(dlcJson["Color"], dlc.Color);
+                dlcJson["Intensity"] = dlc.Intensity;
+                entityJson["DirectionalLightComponent"] = dlcJson;
+            }
+
+            // PointLightComponent
+            if (entity.HasComponent<PointLightComponent>())
+            {
+                auto& plc = entity.GetComponent<PointLightComponent>();
+                json plcJson;
+                SerializeVec3(plcJson["Color"], plc.Color);
+                plcJson["Intensity"] = plc.Intensity;
+                plcJson["Radius"] = plc.Radius;
+                entityJson["PointLightComponent"] = plcJson;
+            }
+
+            // SpotLightComponent
+            if (entity.HasComponent<SpotLightComponent>())
+            {
+                auto& slc = entity.GetComponent<SpotLightComponent>();
+                json slcJson;
+                SerializeVec3(slcJson["Color"], slc.Color);
+                slcJson["Intensity"] = slc.Intensity;
+                slcJson["Radius"] = slc.Radius;
+                slcJson["InnerAngle"] = slc.InnerAngle;
+                slcJson["OuterAngle"] = slc.OuterAngle;
+                entityJson["SpotLightComponent"] = slcJson;
+            }
+
+            // SkylightComponent
+            if (entity.HasComponent<SkylightComponent>())
+            {
+                auto& sky = entity.GetComponent<SkylightComponent>();
+                json skyJson;
+                skyJson["HDRIPath"]  = sky.HDRIPath;
+                skyJson["Intensity"] = sky.Intensity;
+                SerializeVec3(skyJson["Tint"], sky.Tint);
+                entityJson["SkylightComponent"] = skyJson;
+            }
+
             entitiesArray.push_back(entityJson);
         });
 
@@ -197,6 +242,48 @@ namespace Vanguard::core
                     // Material deserialization removed temporarily. 
                     // When the StaticMesh loads above, it automatically repopulates the 
                     // MaterialOverrides array with default in-memory materials from Assimp!
+                }
+
+                // DirectionalLightComponent
+                auto dlcComponent = entityJson["DirectionalLightComponent"];
+                if (dlcComponent.is_object())
+                {
+                    auto& dlc = deserializedEntity.AddComponent<DirectionalLightComponent>();
+                    dlc.Color = DeserializeVec3(dlcComponent["Color"]);
+                    dlc.Intensity = dlcComponent.value("Intensity", 1.0f);
+                }
+
+                // PointLightComponent
+                auto plcComponent = entityJson["PointLightComponent"];
+                if (plcComponent.is_object())
+                {
+                    auto& plc = deserializedEntity.AddComponent<PointLightComponent>();
+                    plc.Color = DeserializeVec3(plcComponent["Color"]);
+                    plc.Intensity = plcComponent.value("Intensity", 1.0f);
+                    plc.Radius = plcComponent.value("Radius", 10.0f);
+                }
+
+                // SpotLightComponent
+                auto slcComponent = entityJson["SpotLightComponent"];
+                if (slcComponent.is_object())
+                {
+                    auto& slc = deserializedEntity.AddComponent<SpotLightComponent>();
+                    slc.Color = DeserializeVec3(slcComponent["Color"]);
+                    slc.Intensity = slcComponent.value("Intensity", 1.0f);
+                    slc.Radius = slcComponent.value("Radius", 15.0f);
+                    slc.InnerAngle = slcComponent.value("InnerAngle", 20.0f);
+                    slc.OuterAngle = slcComponent.value("OuterAngle", 35.0f);
+                }
+
+                // SkylightComponent
+                auto skyComponent = entityJson["SkylightComponent"];
+                if (skyComponent.is_object())
+                {
+                    auto& sky = deserializedEntity.AddComponent<SkylightComponent>();
+                    sky.HDRIPath  = skyComponent.value("HDRIPath", "");
+                    sky.Intensity = skyComponent.value("Intensity", 1.0f);
+                    if (skyComponent.contains("Tint"))
+                        sky.Tint = DeserializeVec3(skyComponent["Tint"]);
                 }
             }
         }

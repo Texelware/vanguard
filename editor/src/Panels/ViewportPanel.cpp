@@ -46,6 +46,9 @@ namespace Vanguard::editor
         if (m_RenderingSubsystem)
         {
             m_RenderingSubsystem->SetViewProjection(m_Camera.GetViewProjection());
+            m_RenderingSubsystem->SetViewMatrix(m_Camera.GetViewMatrix());
+            m_RenderingSubsystem->SetProjectionMatrix(m_Camera.GetProjectionMatrix());
+            m_RenderingSubsystem->SetCameraPosition(m_Camera.GetPosition());
         }
     }
 

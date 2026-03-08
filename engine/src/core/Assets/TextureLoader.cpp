@@ -3,6 +3,7 @@
 
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
+#include <filesystem>
 
 namespace Vanguard::core
 {
@@ -17,18 +18,21 @@ namespace Vanguard::core
 
     bool TextureLoader::CanLoad(const std::string& extension) const
     {
-        return extension == ".png" || extension == ".jpg" || extension == ".tga" || extension == ".bmp";
+        return extension == ".png" || extension == ".jpg" || extension == ".tga" || extension == ".bmp" || extension == ".hdr";
     }
 
     Ref<Asset> TextureLoader::Load(const std::string& path)
     {
+        // Check if this is an HDR file
+        std::filesystem::path fsPath(path);
+        std::string ext = fsPath.extension().string();
+        if (ext == ".hdr")
+        {
+            return LoadHDR(path);
+        }
+
         int width, height, channels;
-        stbi_set_flip_vertically_on_load(1); // Optional: OpenGL usually wants this, DX12 doesn't always. 
-        // For 3D models, usually flip logic depends on UVs. Let's keep it default (0) or check consistency.
-        // NVRHI/DX12 usually has Top-Left origin (0,0). STB reads Top-Left. So no flip needed?
-        // Wait, standard UVs (OpenGL style) have (0,0) at Bottom-Left.
-        // Let's assume standard behavior:
-        stbi_set_flip_vertically_on_load(0); 
+        stbi_set_flip_vertically_on_load(0);
 
         stbi_uc* data = stbi_load(path.c_str(), &width, &height, &channels, 4); // Force RGBA
 
@@ -56,6 +60,44 @@ namespace Vanguard::core
             m_Device->executeCommandList(m_CommandList);
         }
         
+        stbi_image_free(data);
+
+        return std::make_shared<Texture>(handle);
+    }
+
+    Ref<Asset> TextureLoader::LoadHDR(const std::string& path)
+    {
+        int width, height, channels;
+        stbi_set_flip_vertically_on_load(1); // HDR convention: flip Y for equirect
+
+        float* data = stbi_loadf(path.c_str(), &width, &height, &channels, 4); // Force RGBA float
+
+        if (!data)
+        {
+            VG_CORE_ERROR("Failed to load HDR texture: {}", path);
+            return nullptr;
+        }
+
+        VG_CORE_INFO("TextureLoader: Loaded HDR '{}' ({}x{}, {} channels)", path, width, height, channels);
+
+        nvrhi::TextureDesc desc;
+        desc.width = width;
+        desc.height = height;
+        desc.format = nvrhi::Format::RGBA32_FLOAT;
+        desc.debugName = path;
+        desc.initialState = nvrhi::ResourceStates::ShaderResource;
+        desc.keepInitialState = true;
+
+        nvrhi::TextureHandle handle = m_Device->createTexture(desc);
+
+        if (handle)
+        {
+            m_CommandList->open();
+            m_CommandList->writeTexture(handle, 0, 0, data, width * 4 * sizeof(float));
+            m_CommandList->close();
+            m_Device->executeCommandList(m_CommandList);
+        }
+
         stbi_image_free(data);
 
         return std::make_shared<Texture>(handle);

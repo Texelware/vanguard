@@ -9,8 +9,11 @@
 #include "Vanguard/Core/Log.h"
 #include "Vanguard/Core/Subsystems/WorldSubsystem.h"
 #include "Vanguard/Core/SceneSerializer.h"
+#include "Vanguard/Core/Entity.h"
 #include <imgui.h>
 #include <cstring>
+#include <glm/glm.hpp>
+#include <glm/trigonometric.hpp>
 
 // Forward declare for native file dialogs
 #ifdef _WIN32
@@ -320,8 +323,16 @@ namespace Vanguard::editor
                 // Just recreate a new scene, set it active
                 auto newScene = std::make_shared<core::Scene>();
                 worldSubsystem->SetActiveScene(newScene);
+
+                // Add a default Directional Light so the scene isn't dark out of the box.
+                // The user can see, modify, or delete it from the Scene Hierarchy.
+                core::Entity defaultLight = newScene->CreateEntity("Directional Light");
+                auto& tc = defaultLight.GetComponent<core::TransformComponent>();
+                tc.Rotation = glm::vec3(glm::radians(-50.0f), glm::radians(-30.0f), 0.0f);
+                defaultLight.AddComponent<core::DirectionalLightComponent>();
+
                 m_CurrentScenePath.clear();
-                VG_CORE_INFO("Created new empty scene");
+                VG_CORE_INFO("Created new scene with default Directional Light");
             }
         }
 

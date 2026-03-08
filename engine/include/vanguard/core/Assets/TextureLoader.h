@@ -16,6 +16,8 @@ namespace Vanguard::core
         virtual Ref<Asset> Load(const std::string& path) override;
 
     private:
+        Ref<Asset> LoadHDR(const std::string& path);
+
         nvrhi::IDevice* m_Device;
         nvrhi::CommandListHandle m_CommandList;
     };

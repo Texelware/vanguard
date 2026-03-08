@@ -80,6 +80,42 @@ namespace Vanguard::core
         }
     }
 
+    void Renderer::SetViewMatrix(const glm::mat4& view)
+    {
+        if (m_Pipeline)
+            m_Pipeline->SetViewMatrix(view);
+    }
+
+    void Renderer::SetProjectionMatrix(const glm::mat4& proj)
+    {
+        if (m_Pipeline)
+            m_Pipeline->SetProjectionMatrix(proj);
+    }
+
+    void Renderer::SetSceneLights(const std::vector<LightData>& lights)
+    {
+        if (m_Pipeline)
+        {
+            m_Pipeline->SetSceneLights(lights);
+        }
+    }
+
+    void Renderer::SetCameraPosition(const glm::vec3& cameraPos)
+    {
+        if (m_Pipeline)
+        {
+            m_Pipeline->SetCameraPosition(cameraPos);
+        }
+    }
+
+    void Renderer::SetSkylightData(const SkylightData& data)
+    {
+        if (m_Pipeline)
+        {
+            m_Pipeline->SetSkylightData(data);
+        }
+    }
+
     nvrhi::TextureHandle Renderer::GetOutputTexture() const
     {
         if (m_Pipeline)

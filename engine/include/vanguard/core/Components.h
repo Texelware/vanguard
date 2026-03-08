@@ -79,4 +79,54 @@ namespace Vanguard::core
         StaticMeshComponent(Ref<StaticMesh> mesh)
             : MeshAsset(mesh) {}
     };
+
+    // ─── Light Components ─────────────────────────────────────
+    // Direction for Directional and Spot lights is derived from
+    // the owning entity's TransformComponent rotation (forward = -Z).
+
+    struct DirectionalLightComponent
+    {
+        glm::vec3 Color     = glm::vec3(1.0f, 0.95f, 0.9f);
+        float     Intensity = 1.0f;
+        bool      CastShadows   = true;
+        float     ShadowDistance = 50.0f;   // How far from the camera shadows extend (world units)
+        float     ShadowBias    = 0.002f;   // Depth bias for shadow acne prevention
+
+        DirectionalLightComponent() = default;
+        DirectionalLightComponent(const DirectionalLightComponent&) = default;
+    };
+
+    struct PointLightComponent
+    {
+        glm::vec3 Color     = glm::vec3(1.0f, 1.0f, 1.0f);
+        float     Intensity = 1.0f;
+        float     Radius    = 10.0f;   // Attenuation range
+
+        PointLightComponent() = default;
+        PointLightComponent(const PointLightComponent&) = default;
+    };
+
+    struct SpotLightComponent
+    {
+        glm::vec3 Color      = glm::vec3(1.0f, 1.0f, 1.0f);
+        float     Intensity  = 1.0f;
+        float     Radius     = 15.0f;  // Attenuation range
+        float     InnerAngle = 20.0f;  // Degrees — full brightness cone
+        float     OuterAngle = 35.0f;  // Degrees — falloff cone
+        bool      CastShadows = false;
+        float     ShadowBias  = 0.002f;
+
+        SpotLightComponent() = default;
+        SpotLightComponent(const SpotLightComponent&) = default;
+    };
+
+    struct SkylightComponent
+    {
+        std::string HDRIPath;           // Path to .hdr environment map
+        float       Intensity = 1.0f;
+        glm::vec3   Tint      = glm::vec3(1.0f);
+
+        SkylightComponent() = default;
+        SkylightComponent(const SkylightComponent&) = default;
+    };
 }

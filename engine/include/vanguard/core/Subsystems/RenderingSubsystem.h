@@ -4,8 +4,10 @@
 #include "Vanguard/Core/Subsystem.h"
 #include "Vanguard/Platform/GraphicsContext.h"
 #include "Vanguard/Core/Rendering/DrawCommand.h"
+#include "Vanguard/Core/RenderPipeline.h"
 #include <nvrhi/nvrhi.h>
 #include <glm/glm.hpp> 
+
 
 namespace Vanguard::core
 {
@@ -49,6 +51,19 @@ namespace Vanguard::core
 
         // Set camera ViewProjection for the current frame (forwarded to Renderer → Pipeline)
         void SetViewProjection(const glm::mat4& viewProjection);
+
+        // Set view and projection separately (needed for skybox translation-less VP)
+        void SetViewMatrix(const glm::mat4& view);
+        void SetProjectionMatrix(const glm::mat4& proj);
+
+        // Set scene lights for the current frame (forwarded to Renderer → Pipeline)
+        void SetSceneLights(const std::vector<LightData>& lights);
+
+        // Set camera world position for shadow frustum centering
+        void SetCameraPosition(const glm::vec3& cameraPos);
+
+        // Set skylight (HDRI environment) data for this frame
+        void SetSkylightData(const SkylightData& data);
 
         // Read entity ID at pixel for viewport picking (forwarded to Renderer → Pipeline)
         int ReadPixelEntityID(int x, int y);

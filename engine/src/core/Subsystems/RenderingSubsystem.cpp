@@ -291,6 +291,43 @@ namespace Vanguard::core
         }
     }
 
+    void RenderingSubsystem::SetViewMatrix(const glm::mat4& view)
+    {
+        if (m_Renderer)
+            m_Renderer->SetViewMatrix(view);
+    }
+
+    void RenderingSubsystem::SetProjectionMatrix(const glm::mat4& proj)
+    {
+        if (m_Renderer)
+            m_Renderer->SetProjectionMatrix(proj);
+    }
+
+
+    void RenderingSubsystem::SetSceneLights(const std::vector<LightData>& lights)
+    {
+        if (m_Renderer)
+        {
+            m_Renderer->SetSceneLights(lights);
+        }
+    }
+
+    void RenderingSubsystem::SetCameraPosition(const glm::vec3& cameraPos)
+    {
+        if (m_Renderer)
+        {
+            m_Renderer->SetCameraPosition(cameraPos);
+        }
+    }
+
+    void RenderingSubsystem::SetSkylightData(const SkylightData& data)
+    {
+        if (m_Renderer)
+        {
+            m_Renderer->SetSkylightData(data);
+        }
+    }
+
     int RenderingSubsystem::ReadPixelEntityID(int x, int y)
     {
         if (m_Renderer)
