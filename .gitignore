@@ -33,6 +33,9 @@ imgui.ini
 *.a
 *.so
 
+# Whitelist DXC DLLs required for runtime shader compilation
+!third_party/dxc_bin/bin/*.dll
+
 # OS
 .DS_Store
 Thumbs.db
